@@ -43,6 +43,7 @@ export function testConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
     apiKey: TEST_KEY,
     models: ['nvidia/nemotron-test-vl', 'google/gemma-test'],
     textModels: ['nvidia/nemotron-test-text', 'meta/llama-test-text'],
+    audioModels: ['nvidia/nemotron-test-audio'],
     baseUrl: 'https://nvidia.test/v1',
     timeoutMs: 5_000,
     describeTimeoutMs: 5_000,

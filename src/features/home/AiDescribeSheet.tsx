@@ -4,6 +4,7 @@ import { fold } from '../../../shared/nameMatch'
 import { DESCRIBE_LIMITS } from '../../../shared/api'
 import { DescribeError, describeSplit, type DescribeErrorCode } from '../../ai'
 import { describedToPrefill, spreadToGroup } from '../../ai/prefill'
+import { transcribeRecording } from '../../ai/transcribe'
 import { navigate } from '../../app/router'
 import { Avatar, Badge, Banner, BottomSheet, Button, CategoryIcon, Chip, Money, SearchPill, Skeleton, useToast } from '../../components'
 import { addFriend, deleteExpense, expenseDraftIssue, friendsStore, groupsStore, saveExpense, setSplitPrefill, useFriends, useGroup, useProfile, type SplitPrefill } from '../../data'
@@ -13,6 +14,7 @@ import { t, useT } from '../../i18n'
 import { relativeDateLabel } from '../../kit/dateLabel'
 import { cx } from '../../lib/cx'
 import { haptic } from '../../lib/haptics'
+import { canRecord } from '../../lib/recorder'
 import { isSpeechSupported, type SpeechErrorCode } from '../../lib/speech'
 import { aiUsedToday, quotaFor, useAiQuota } from '../../pro/quota'
 import { hasFeature } from '../../pro/store'
@@ -21,6 +23,7 @@ import { openPaywall } from '../pro/paywall'
 import { useOnSettle } from '../account/onSettle'
 import { forgetNickname, rememberNickname, useNicknames } from './nicknames'
 import { WhoPicker, type WhoRow } from './WhoPicker'
+import { GroupSplitSteps } from './GroupSplitSteps'
 import { describeView, heardChips, peopleSummary, sayExamples, type DescribeView } from './describeView'
 import { blankForm, formToDraft, isConverting, settleCurrency, withGroup, withPrefill } from '../split/splitForm'
 import { TRIP_ENABLED } from '../trip/enabled'
@@ -103,15 +106,24 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
   const [text, setText] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [wasOpen, setWasOpen] = useState(open)
+  /** The recording is being written down (before the split is read). */
+  const [writing, setWriting] = useState(false)
   const nicknames = useNicknames()
   /** Who each name in this draft is, as picked in "Who's who" (folded name → friend id; "" someone new). */
   const [picks, setPicks] = useState<Record<string, string>>({})
   const pins = useMemo(() => ({ ...nicknames, ...picks }), [nicknames, picks])
-  const people = useMemo(() => friends.filter((f) => f.id !== ME_ID), [friends])
+  /** The group's members, you included, in its order (a split said in a group is theirs alone). */
+  const members = useMemo(
+    () => (group ? group.memberIds.map((id) => friends.find((f) => f.id === id)).filter((f): f is (typeof friends)[number] => f !== undefined) : null),
+    [group, friends],
+  )
+  // Who may be named: in a group, its members and nobody else.
+  const people = useMemo(() => (members ?? friends).filter((f) => f.id !== ME_ID), [members, friends])
 
   const aiOff = health !== 'loading' && health !== null && !health.configured
   // Speak to split: only where the browser can turn speech into text, and while the AI is on.
-  const voiceOn = VOICE_ENABLED && !aiOff && isSpeechSupported()
+  // (A browser without speech recognition can still record: NVIDIA writes the recording down.)
+  const voiceOn = VOICE_ENABLED && !aiOff && (isSpeechSupported() || canRecord())
   const [voice, setVoice] = useState<VoiceState>(() => ({
     lang: defaultVoiceLang(profile.language),
     listening: open && startWith === 'voice' && voiceOn,
@@ -130,6 +142,7 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
   if (open !== wasOpen) {
     setWasOpen(open)
     if (!open && phase.kind === 'reading') setPhase({ kind: 'idle' })
+    if (!open && writing) setWriting(false)
     if (!open && (voice.listening || voice.picking)) setVoice((v) => ({ ...v, listening: false, picking: false }))
     if (open && startWith === 'voice' && voiceOn) setVoice((v) => ({ ...v, listening: true, error: null, tooLong: false }))
   }
@@ -192,7 +205,8 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
     try {
       // From a group's page, its members come first: their names are the ones most likely said.
       const groupNames = group ? group.memberIds.map((id) => (id === ME_ID ? 'Me' : (friends.find((f) => f.id === id)?.name ?? ''))).filter(Boolean) : []
-      const people = [...new Set([...groupNames.filter((n) => n !== 'Me'), ...friends.filter((f) => f.id !== ME_ID).map((f) => f.name)])]
+      // In a group only its members are offered: nobody from outside it can be read into the split.
+      const people = group ? [...new Set(groupNames.filter((n) => n !== 'Me'))] : friends.filter((f) => f.id !== ME_ID).map((f) => f.name)
       // Spoken: the server hears which language, and that it came from speech recognition.
       const spoken = lang ? { lang, source: 'voice' as const } : {}
       const read = await describeSplit(clean, { currency: group?.currency ?? profile.currency, people, today: today(), ...spoken }, controller.signal)
@@ -244,6 +258,10 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
     navigate(`${NEW_SPLIT_PATH}?from=${voice.spoken ? 'voice' : 'describe'}${groupId ? `&group=${encodeURIComponent(groupId)}` : ''}`)
   }
 
+  /** A group's checked split, marked as spoken when it was. */
+  const fromGroup = (prefill: SplitPrefill): SplitPrefill =>
+    voice.spoken ? { ...prefill, source: 'voice', banner: { icon: 'mic', title: t('voice.banner.title'), body: t('voice.banner.body') } } : prefill
+
   /** "Edit details": the full split screen, filled in. */
   const useDraft = (): void => {
     const prefill = handOff()
@@ -254,8 +272,8 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
    * "Save split": saved as read, in one tap, with an Undo. Anything the split screen would still
    * need a decision on (a currency to convert, a split that doesn't add up) opens it instead.
    */
-  const saveNow = (): void => {
-    const prefill = handOff()
+  const saveNow = (ready?: SplitPrefill): void => {
+    const prefill = ready ?? handOff()
     if (!prefill) return
     const day = today()
     const groups = groupsStore.get()
@@ -302,7 +320,41 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
     setVoice((v) => ({ ...v, listening: !v.listening, error: null, tooLong: false }))
   }
 
-  const heardIt = ({ text: said, heard, alternatives }: VoiceHeard): void => {
+  /**
+   * What was just said. With a recording, NVIDIA's audio model writes it down first, told who may
+   * be named (in a group, its members), and what the browser heard becomes the fallback and an
+   * alternative. In English only where the browser heard it too: its own recogniser is the one
+   * trained for the other languages.
+   */
+  const heardIt = async (spoken: VoiceHeard): Promise<void> => {
+    let { text: said, heard, alternatives } = spoken
+    const { audio } = spoken
+    if (audio && (said.trim() === '' || voice.lang === 'en-IN')) {
+      request.current?.abort()
+      const controller = new AbortController()
+      request.current = controller
+      setVoice((v) => ({ ...v, listening: false, error: null }))
+      setPhase({ kind: 'reading', text: said.trim() })
+      setWriting(true)
+      const written = await transcribeRecording(audio, { people: people.map((f) => f.name), lang: voice.lang }, controller.signal)
+      if (controller.signal.aborted) return
+      if (request.current === controller) request.current = null
+      setWriting(false)
+      if (written) {
+        const { tidySpoken, numbersHeard } = await import('./VoiceInput')
+        const text = tidySpoken(written)
+        const was = said.trim()
+        if (was && fold(was) !== fold(text)) alternatives = [was, ...alternatives.filter((a) => fold(a) !== fold(text))].slice(0, 3)
+        else alternatives = alternatives.filter((a) => fold(a) !== fold(text))
+        heard = numbersHeard(written)
+        said = text
+      }
+      if (said.trim() === '') {
+        setPhase({ kind: 'idle' })
+        voiceFailed('no_speech')
+        return
+      }
+    }
     const max = DESCRIBE_LIMITS.maxTextChars
     const chars = Array.from(said.trim())
     const tooLong = chars.length > max
@@ -376,6 +428,8 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
   }
 
   const limited = Number.isFinite(quota.limit)
+  /** In a group the draft is checked in two steps (who's in, who paid) instead of the card. */
+  const inGroupSteps = phase.kind === 'draft' && group !== null && members !== null
   const voiceError = voice.error ? voiceErrorCopy(voice.error, voiceLanguage(voice.lang).name, t) : null
 
   return (
@@ -386,9 +440,9 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
       description={t('home.describe.body')}
       initialFocus={startWith === 'voice' && voiceOn ? micRef : inputRef}
       footer={
-        view ? (
+        view && !inGroupSteps ? (
           <div className={styles.actions}>
-            <Button block onClick={saveNow} iconStart={<Check strokeWidth={2.5} />}>
+            <Button block onClick={() => saveNow()} iconStart={<Check strokeWidth={2.5} />}>
               {t('home.describe.saveNow')}
             </Button>
             <Button block variant="tonal" onClick={useDraft} iconEnd={<ArrowRight strokeWidth={2.5} />}>
@@ -477,7 +531,7 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
               key={voice.lang}
               lang={voice.lang}
               onLanguage={() => setVoice((v) => ({ ...v, listening: false, picking: true }))}
-              onResult={heardIt}
+              onResult={(spoken) => void heardIt(spoken)}
               onError={voiceFailed}
               onDone={voiceDone}
               people={people}
@@ -500,7 +554,7 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
         </p>
 
         <div className={styles.status}>
-          {phase.kind === 'reading' && <Reading />}
+          {phase.kind === 'reading' && <Reading writing={writing} />}
           {phase.kind === 'error' && (
             <Banner
               tone={phase.error.code === 'not_a_split' || phase.error.code === 'bad_request' ? 'warning' : 'error'}
@@ -521,8 +575,25 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
               {phase.error.message}
             </Banner>
           )}
-          {view && <DraftCard view={view} />}
-          {view && whoRows.length > 0 && (
+          {phase.kind === 'draft' && group && members && (
+            <GroupSplitSteps
+              key={phase.text}
+              draft={phase.draft}
+              text={phase.text}
+              spoken={voice.spoken}
+              groupId={group.id}
+              groupName={group.name}
+              currency={group.currency}
+              members={members}
+              meId={ME_ID}
+              nicknames={nicknames}
+              onSave={(prefill) => saveNow(fromGroup(prefill))}
+              onEdit={(prefill) => openForm(fromGroup(prefill))}
+              onRewrite={voice.spoken && voiceOn ? listen : rewrite}
+            />
+          )}
+          {view && !inGroupSteps && <DraftCard view={view} />}
+          {view && !inGroupSteps && whoRows.length > 0 && (
             <WhoPicker rows={whoRows} people={people} nicknames={nicknames} onSettle={onSettle} picked={picked} onPick={pickWho} />
           )}
         </div>
@@ -633,7 +704,7 @@ function QuotaLine({ limited, remaining, voice, onUpgrade }: { limited: boolean;
   )
 }
 
-function Reading() {
+function Reading({ writing = false }: { writing?: boolean }) {
   const t = useT()
   return (
     <div className={styles.reading} role="status">
@@ -647,7 +718,7 @@ function Reading() {
       <Skeleton shape="md" width="45%" height={36} className={styles.readingAmount} />
       <p className={styles.readingText}>
         <Sparkles aria-hidden="true" className={styles.readingSpark} />
-        {t('home.describe.reading')}
+        {writing ? t('voice.hear.writing') : t('home.describe.reading')}
       </p>
     </div>
   )

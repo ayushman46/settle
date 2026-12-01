@@ -36,6 +36,8 @@ export interface ServerConfig {
   models: string[]
   /** Text models that turn "Cab 840 with Riya and Sam" into a split, tried in order. Never empty. */
   textModels: string[]
+  /** Audio models that write down what was said ("Speak to split"), tried in order. Never empty. */
+  audioModels: string[]
   /** OpenAI-compatible base URL, without a trailing slash. */
   baseUrl: string
   /**
@@ -88,6 +90,8 @@ function parseCloudUrl(value: string | undefined, warnings: string[]): string | 
 
 export const DEFAULT_MODELS: readonly string[] = ['nvidia/nemotron-3.5-super-vl-120b-a12b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning']
 export const DEFAULT_TEXT_MODELS: readonly string[] = ['nvidia/nemotron-3.5-lightning-30b-a3b', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning']
+/** The audio-in model on NVIDIA's free endpoints that can be told who may be named (its speech-only models are gRPC, and can't). */
+export const DEFAULT_AUDIO_MODELS: readonly string[] = ['nvidia/nemotron-3-nano-omni-30b-a3b-reasoning']
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1'
 export const DEFAULT_RAZORPAY_BASE_URL = 'https://api.razorpay.com/v1'
 export const DEFAULT_TIMEOUT_MS = 35_000
@@ -121,6 +125,7 @@ export function loadConfig(env: Env): ServerConfig {
     apiKey: parseApiKey(env.NVIDIA_API_KEY),
     models: parseModels(env.NVIDIA_MODEL, DEFAULT_MODELS),
     textModels: parseModels(env.NVIDIA_TEXT_MODEL, DEFAULT_TEXT_MODELS),
+    audioModels: parseModels(env.NVIDIA_AUDIO_MODEL, DEFAULT_AUDIO_MODELS),
     baseUrl: parseBaseUrl(env.NVIDIA_BASE_URL, DEFAULT_BASE_URL),
     // One attempt can't outlast the whole scan (or describe).
     timeoutMs: Math.min(parseInteger(env.NVIDIA_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, 1), SCAN_BUDGET_MS),

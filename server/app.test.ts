@@ -851,3 +851,67 @@ describe('GET /api/rates', () => {
     expect(response.headers.get('allow')).toBe('GET, HEAD')
   })
 })
+
+/* ------------------------------------------------------------------ POST /api/transcribe */
+
+/** A silent 16 kHz mono WAV, base64. */
+function wavBase64(seconds: number): string {
+  const data = Math.floor(seconds * 16_000) * 2
+  const bytes = Buffer.alloc(44 + data)
+  bytes.write('RIFF', 0)
+  bytes.writeUInt32LE(36 + data, 4)
+  bytes.write('WAVEfmt ', 8)
+  bytes.writeUInt32LE(16, 16)
+  bytes.writeUInt16LE(1, 20)
+  bytes.writeUInt16LE(1, 22)
+  bytes.writeUInt32LE(16_000, 24)
+  bytes.writeUInt32LE(32_000, 28)
+  bytes.writeUInt16LE(2, 32)
+  bytes.writeUInt16LE(16, 34)
+  bytes.write('data', 36)
+  bytes.writeUInt32LE(data, 40)
+  return bytes.toString('base64')
+}
+
+function postTranscribe(app: ReturnType<typeof createApp>, body: unknown, socket = '198.51.100.1') {
+  return app.request('/api/transcribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, fromSocket(socket))
+}
+
+describe('POST /api/transcribe', () => {
+  it('writes down a recording, told who may be named — and never logs the words', async () => {
+    fetchMock.mockResolvedValueOnce(chatResponse('"Dinner 2400 with Nikhil and Pooja, I paid."'))
+    const response = await postTranscribe(makeApp(), { audio: wavBase64(5), people: ['Nikhil Rao', 'Pooja'], lang: 'en-IN' })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ text: 'Dinner 2400 with Nikhil and Pooja, I paid.', model: 'nvidia/nemotron-test-audio' })
+    const sent = sentBody(fetchMock) as { model: string; messages: Array<{ content: Array<{ type: string; text?: string }> }> }
+    expect(sent.model).toBe('nvidia/nemotron-test-audio')
+    expect(sent.messages[1]?.content[0]?.text).toContain('Nikhil Rao, Pooja')
+    expect(sent.messages[1]?.content[1]?.type).toBe('input_audio')
+    expect(allLogs()).toContain('[transcribe] ok · nvidia/nemotron-test-audio · 5.0 s · 8 words')
+    expect(allLogs()).not.toContain('Nikhil')
+  })
+
+  it('refuses a reply that is not a transcript', async () => {
+    fetchMock.mockResolvedValueOnce(chatResponse("I'm sorry, I can't hear any speech in this audio."))
+    await expectError(await postTranscribe(makeApp(), { audio: wavBase64(3) }), 422, 'unreadable')
+  })
+
+  it.each([
+    ['no recording', {}],
+    ['not a WAV file', { audio: Buffer.alloc(400).toString('base64') }],
+    ['too short', { audio: wavBase64(0.1) }],
+  ])('refuses a bad request: %s', async (_, body) => {
+    await expectError(await postTranscribe(makeApp(), body), 400, 'bad_request')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('is off without a key', async () => {
+    await expectError(await postTranscribe(makeApp({ apiKey: null }), { audio: wavBase64(3) }), 503, 'not_configured')
+  })
+
+  it('stops a script after 40 recordings in ten minutes', async () => {
+    const app = makeApp()
+    for (let i = 0; i < 40; i++) await postTranscribe(app, {}, '198.51.100.44')
+    await expectError(await postTranscribe(app, { audio: wavBase64(3) }, '198.51.100.44'), 429, 'rate_limited')
+  })
+})

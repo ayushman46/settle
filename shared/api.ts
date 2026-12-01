@@ -155,6 +155,38 @@ export const DESCRIBE_LIMITS = {
   maxNameChars: 40,
 } as const
 
+/* ------------------------------------------------------------------ transcribe */
+
+export const TRANSCRIBE_LIMITS = {
+  /** The recording: 16 kHz mono 16-bit WAV, so 75 s is about 2.4 MB (and fits a serverless body as base64). */
+  maxAudioBytes: 2_500_000,
+  minSeconds: 0.4,
+  maxSeconds: 78,
+  maxPeople: 60,
+  maxNameChars: 40,
+} as const
+
+/** The most time the server spends on one `POST /api/transcribe`. */
+export const TRANSCRIBE_BUDGET_MS = 14_000
+
+/** Request body for `POST /api/transcribe`: what was said, as a recording. */
+export interface TranscribeRequest {
+  /** A PCM WAV file (16 kHz mono), base64. */
+  audio: string
+  /** People who may be named (the group's members, or the user's people): names come back spelled like these. */
+  people?: string[]
+  /** The language being spoken (BCP-47). */
+  lang?: VoiceLang
+}
+
+/** Successful response of `POST /api/transcribe`. */
+export interface TranscribeResponse {
+  /** The words that were said. */
+  text: string
+  /** The model that heard them. */
+  model: string
+}
+
 /** The most time the server spends on one `POST /api/describe`, across every model. */
 export const DESCRIBE_BUDGET_MS = 30_000
 

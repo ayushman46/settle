@@ -14,6 +14,8 @@ import { z } from 'zod'
 import {
   API_LIMITS,
   LICENSE_HEADER,
+  TRANSCRIBE_LIMITS,
+  type TranscribeResponse,
   type ApiErrorCode,
   type DescribeResponse,
   NOT_A_PAYMENT_CODE,
@@ -28,6 +30,7 @@ import { registerSync, syncStoreFor, type SyncStore } from './sync'
 import { registerCloud } from './cloud'
 import { loadConfig, redactSecrets, type ServerConfig } from './config'
 import { describeSplit, parseDescribeRequest } from './describe'
+import { parseTranscribeRequest, transcribe } from './transcribe'
 import { utcToday } from './describeText'
 import { ERROR_MESSAGES, ERROR_STATUS, fail, NOT_JSON, ownPageOnly, readJson, type Logger, type Messages } from './http'
 import { inspectImage } from './image'
@@ -88,6 +91,9 @@ export const HISTORY_MESSAGES: Messages = {
 /** A sentence, a few names and a date: anything bigger isn't from our client. */
 const MAX_DESCRIBE_BODY_BYTES = 16 * 1024
 
+/** A recording of up to 78 s as base64, the names and a little room. */
+const MAX_TRANSCRIBE_BODY_BYTES = Math.ceil((TRANSCRIBE_LIMITS.maxAudioBytes * 4) / 3) + 16 * 1024
+
 export interface AppOptions {
   /** Defaults to `console`. */
   logger?: Logger
@@ -105,13 +111,22 @@ const RATES_LIMITED = 'Too many rate lookups — try again in a minute, or enter
 
 interface Route {
   /** Log prefix. */
-  tag: '[scan]' | '[describe]' | '[proof]' | '[history]'
+  tag: '[scan]' | '[describe]' | '[transcribe]' | '[proof]' | '[history]'
   messages: Messages
   busy: string
 }
 
 const SCAN: Route = { tag: '[scan]', messages: {}, busy: UPSTREAM_BUSY }
 const DESCRIBE: Route = { tag: '[describe]', messages: DESCRIBE_MESSAGES, busy: UPSTREAM_BUSY_DESCRIBE }
+const TRANSCRIBE: Route = {
+  tag: '[transcribe]',
+  messages: {
+    bad_request: "That recording didn't come through. Say it again, or type it.",
+    unreadable: "We couldn't make out the words. Say it again, or type it.",
+    timeout: 'Writing that down took too long. Say it again, or type it.',
+  },
+  busy: UPSTREAM_BUSY_DESCRIBE,
+}
 const PROOF: Route = { tag: '[proof]', messages: PROOF_MESSAGES, busy: PROOFS_BUSY }
 const HISTORY: Route = { tag: '[history]', messages: HISTORY_MESSAGES, busy: PROOFS_BUSY }
 
@@ -261,6 +276,45 @@ export function createApp(config: ServerConfig, options: AppOptions = {}): Hono 
       } catch (error) {
         if (!(error instanceof UpstreamError)) throw error
         return upstreamFailure(c, error, DESCRIBE)
+      }
+    },
+  )
+
+  /* ---------------------------------------------------------------- POST /api/transcribe */
+
+  // Speaking is free and unlimited for people; this cap only stops a script from draining the key.
+  const voiceLimiter = createRateLimiter({ max: 40, windowMs: 600_000 }, now)
+
+  app.post(
+    '/api/transcribe',
+    guard,
+    tieredRateLimit<'voice'>({
+      now,
+      choose: (c) => ({ limiter: voiceLimiter, key: proLicenseId(c) ?? clientKey(c, config), tier: 'voice' }),
+      onLimited: (c) => fail(c, 'rate_limited', { message: UPSTREAM_BUSY_DESCRIBE }),
+    }),
+    inFlight(DESCRIBES_BUSY),
+    bodyLimit({ maxSize: MAX_TRANSCRIBE_BODY_BYTES, onError: (c) => failOn(c, TRANSCRIBE, 'bad_request', 413) }),
+    async (c) => {
+      const json = await readJson(c)
+      const request = json === NOT_JSON ? null : parseTranscribeRequest(json)
+      if (request === null || !request.ok) return failOn(c, TRANSCRIBE, 'bad_request')
+      if (config.apiKey === null) return failOn(c, TRANSCRIBE, 'not_configured')
+
+      const started = now()
+      try {
+        const { text, model } = await transcribe(config, request.input, {
+          signal: c.req.raw.signal,
+          onAttemptFailed: (error) => log.warn(`[transcribe] attempt failed: ${describeUpstream(error, redact)}`),
+        })
+        keyRejectedAt = null
+        // Never the words themselves: only how much was said, and how long it took.
+        log.info(`[transcribe] ok · ${model} · ${request.input.seconds.toFixed(1)} s · ${text.split(' ').length} words · ${now() - started} ms`)
+        const body: TranscribeResponse = { text, model }
+        return c.json(body)
+      } catch (error) {
+        if (!(error instanceof UpstreamError)) throw error
+        return upstreamFailure(c, error, TRANSCRIBE)
       }
     },
   )

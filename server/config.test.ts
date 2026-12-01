@@ -8,6 +8,7 @@ import {
   DEFAULT_CLOUD_URL,
   DEFAULT_MODELS,
   DEFAULT_RAZORPAY_BASE_URL,
+  DEFAULT_AUDIO_MODELS,
   DEFAULT_TEXT_MODELS,
   loadConfig,
   parsePort,
@@ -26,6 +27,7 @@ describe('loadConfig', () => {
       apiKey: null,
       models: [...DEFAULT_MODELS],
       textModels: [...DEFAULT_TEXT_MODELS],
+      audioModels: [...DEFAULT_AUDIO_MODELS],
       baseUrl: DEFAULT_BASE_URL,
       timeoutMs: 35_000,
       describeTimeoutMs: 15_000,
@@ -270,7 +272,7 @@ describe('.env.example', () => {
   it('ships no secrets: keys are blank and the rest are commented-out defaults', () => {
     for (const line of example.split(/\r?\n/)) {
       const setting = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line)
-      if (setting && setting[1] !== 'NVIDIA_MODEL' && setting[1] !== 'NVIDIA_TEXT_MODEL') expect(setting[2], setting[1]).toBe('')
+      if (setting && setting[1] !== 'NVIDIA_MODEL' && setting[1] !== 'NVIDIA_TEXT_MODEL' && setting[1] !== 'NVIDIA_AUDIO_MODEL') expect(setting[2], setting[1]).toBe('')
     }
     expect(example).not.toMatch(/nvapi-[\w-]{6,}|rzp_(?:test|live)_[A-Za-z0-9]{8,}|-----BEGIN/)
   })
@@ -279,6 +281,7 @@ describe('.env.example', () => {
     const value = (name: string) => new RegExp(`^(?:# )?${name}=(.*)$`, 'm').exec(example)?.[1]
     expect(value('NVIDIA_MODEL')).toBe(DEFAULT_MODELS.join(','))
     expect(value('NVIDIA_TEXT_MODEL')).toBe(DEFAULT_TEXT_MODELS.join(','))
+    expect(value('NVIDIA_AUDIO_MODEL')).toBe(DEFAULT_AUDIO_MODELS.join(','))
     expect(value('PRO_PRICES')).toBe(Object.entries(DEFAULT_PRICES).map(([plan, paise]) => `${plan}=${paise}`).join(','))
     expect(loadConfig({ PRO_PRICES: value('PRO_PRICES') }).warnings).toEqual([])
   })
