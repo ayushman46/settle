@@ -7,6 +7,7 @@ import {
   BottomSheet,
   Button,
   Card,
+  describePeople,
   Money,
   PageTitle,
   Screen,
@@ -65,7 +66,9 @@ import {
   formToDraft,
   isConverting,
   outcomeLine,
+  outsideGroup,
   payerCandidates,
+  withinGroup,
   resolveConversion,
   settleCurrency,
   withConvert,
@@ -347,10 +350,26 @@ function SplitScreen({ editing, url }: SplitScreenProps) {
 
   const pickGroup = (groupId: string | null): void => {
     const picked = groups.find((g) => g.id === groupId) ?? null
+    // A split filed under a group is between its members: nobody from outside it comes along.
+    const outsiders = picked ? outsideGroup(form, picked) : []
+    const names = describePeople(outsiders.map(nameOf))
+    if (picked && outsiders.length > 0 && form.bill) {
+      // A bill's items are already shared out between these people: it can't lose one of them here.
+      haptic('warning')
+      toast(t('split.group.outsiders.bill', { names, group: picked.name, count: outsiders.length }), { tone: 'warning' })
+      return
+    }
+    const before = form
     setForm((current) => {
-      const next = withGroup(current, picked, trip)
+      const next = withGroup(picked ? withinGroup(current, picked) : current, picked, trip)
       return isNew && picked && picked.id !== current.groupId ? withUnitsSplit(withUsualSplit(next, picked), picked) : next
     })
+    if (picked && outsiders.length > 0) {
+      toast(t('split.group.outsiders.removed', { names, group: picked.name, count: outsiders.length }), {
+        tone: 'info',
+        action: { label: t('split.undo.cta'), onAction: () => setForm(before) },
+      })
+    }
   }
 
   const save = (): void => {
@@ -526,7 +545,7 @@ function SplitScreen({ editing, url }: SplitScreenProps) {
             className={styles.payer}
             value={form.payerId}
             onChange={(payerId) => change({ payerId })}
-            candidates={payerCandidates(form)}
+            candidates={payerCandidates(form, group?.memberIds)}
           />
         </section>
       ) : (
@@ -537,6 +556,8 @@ function SplitScreen({ editing, url }: SplitScreenProps) {
               selectedIds={peopleIds}
               onChange={(ids) => change({ participants: withPeople(form.participants, ids) })}
               groupMemberIds={group?.memberIds}
+              // A split in a group is between its members: nobody else is offered, nobody new is added here.
+              onlyIds={group?.memberIds}
             />
           </section>
 
@@ -546,7 +567,7 @@ function SplitScreen({ editing, url }: SplitScreenProps) {
               className={styles.payer}
               value={form.payerId}
               onChange={(payerId) => change({ payerId })}
-              candidates={payerCandidates(form)}
+              candidates={payerCandidates(form, group?.memberIds)}
             />
             {showRentTip && (
               <Banner

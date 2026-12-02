@@ -30,7 +30,8 @@ export const voice = {
 
   // The language sheet.
   'voice.lang.title': 'Speak in',
-  'voice.lang.note': "Your browser turns your voice into text — Chrome uses Google's speech service for this. Settle never records or keeps audio.",
+  'voice.lang.note':
+    "What you say is recorded only to be written down: it goes through Settle to an AI model hosted by NVIDIA, and isn't kept. On a computer, your browser's own speech service (Google's, in Chrome) also turns it into text as you speak.",
   'voice.lang.en.english': 'English (India)',
   'voice.lang.hi.english': 'Hindi · also for Hinglish',
   'voice.lang.bn.english': 'Bengali',
@@ -48,7 +49,7 @@ export const voice = {
   'voice.error.noMic.title': 'No microphone found',
   'voice.error.noMic.body': 'Plug one in, or type it instead.',
   'voice.error.network.title': 'Voice needs the internet',
-  'voice.error.network.body': 'Your browser turns speech into text online. Type it instead while offline.',
+  'voice.error.network.body': 'What you say is turned into text online. Type it instead while offline.',
   'voice.error.language.title': "{language} isn't available in this browser",
   'voice.error.language.body': 'Try English or हिन्दी, or type it.',
   'voice.error.other.title': "Voice didn't work this time",
@@ -130,6 +131,7 @@ export const voice = {
   'voice.group.who.title': 'Who’s in this split',
   'voice.group.who.all': 'Everyone',
   'voice.group.who.none': 'Clear',
+  'voice.group.who.counted': '{count, plural, one {You said {said} people — # is ticked. Tick who was in.} other {You said {said} people — # are ticked. Tick who was in.}}',
   'voice.group.who.onlyMembers': 'Only people in {group} can be in its splits.',
   'voice.group.each': '{count, plural, one {{amount} for # person} other {{amount} each · # people}}',
   'voice.group.asSaid.percent': 'Split by the percentages you said',

@@ -104,6 +104,12 @@ export function PrivacyPage() {
             us either.
           </li>
           <li>
+            <strong>Speaking a split.</strong> When you say a split instead of typing it, a recording of what you said
+            (a few seconds of sound) goes the same way to an AI model hosted by NVIDIA, with the names it may hear (your
+            people, or the group’s members), only to be written down. We don’t keep the recording. On a computer, your
+            browser’s own speech service (Google’s, in Chrome) also turns it into text as you speak.
+          </li>
+          <li>
             <strong>Payment screenshots.</strong> A payment screenshot in “Paid? Drop the screenshot”, or screenshots
             of your UPI app’s history in “Who’s paid?”, go the same way to be read (amounts, names, dates and UPI
             references) and aren’t kept by us.

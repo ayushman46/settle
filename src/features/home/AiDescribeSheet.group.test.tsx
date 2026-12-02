@@ -128,3 +128,16 @@ describe('AiDescribeSheet — a split said in a group', SLOW, () => {
     expect(within(sheet).queryByRole('group', { name: /Who paid/ })).not.toBeInTheDocument()
   })
 })
+
+describe('AiDescribeSheet — a count said in a group', SLOW, () => {
+  it('“for 2” in a group of four ticks only who was named, and says how many were meant', async () => {
+    // The AI counted two people but could only name the speaker.
+    serveDescribe(described({ title: 'Netflix', amount: 649, people: [{ name: 'Me', value: null }], headcount: 2 }))
+    const { sheet, user } = await sayInGroup('Netflix 649 for 2')
+    expect(within(sheet).getByRole('checkbox', { name: 'You' })).toBeChecked()
+    expect(within(sheet).getByRole('checkbox', { name: 'Pooja' })).not.toBeChecked()
+    expect(within(sheet).getByText('You said 2 people — 1 is ticked. Tick who was in.')).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('checkbox', { name: 'Pooja' }))
+    expect(within(sheet).queryByText(/You said 2 people/)).not.toBeInTheDocument()
+  })
+})

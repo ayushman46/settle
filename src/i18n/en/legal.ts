@@ -11,7 +11,7 @@ export const legal = {
   'legal.privacy.title': 'Privacy policy',
   'legal.privacy.description': "How {brand} handles your data: it's saved to your own account, which only you can open; AI reads are not kept; and there's no tracking.",
   'legal.privacy.summary.0': 'Everything you add (splits, friends, groups, stuck payments, settings) is saved to your {brand} account, in a database in Mumbai, India, so it’s safe and on every phone you sign in on. Only you can open it, with your passkey.',
-  'legal.privacy.summary.1': 'Bill photos and “Just say it” text are sent to an AI model hosted by NVIDIA only to be read, and are not kept.',
+  'legal.privacy.summary.1': 'Bill photos, “Just say it” text and what you say to the mic are sent to an AI model hosted by NVIDIA only to be read, and are not kept.',
   'legal.privacy.summary.2': 'A pay link carries its split inside the link itself — that part never reaches our server.',
   'legal.privacy.summary.3': 'Pro payments are handled by Razorpay. We never see your card details or UPI PIN.',
   'legal.privacy.summary.4': 'No ads and no tracking cookies. We count page views without cookies, with amounts and IDs stripped from the address. The only cookie keeps you signed in.',

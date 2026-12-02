@@ -10,7 +10,9 @@ import {
   formShares,
   formToDraft,
   outcomeLine,
+  outsideGroup,
   payerCandidates,
+  withinGroup,
   withFriend,
   withGroup,
   withPeople,
@@ -286,6 +288,42 @@ describe('formFromExpense and formToDraft', () => {
 describe('payerCandidates', () => {
   it('lists you, the people in it and the payer, once each', () => {
     expect(payerCandidates({ participants: people('riya', ME_ID), payerId: 'neha' })).toEqual([ME_ID, 'riya', 'neha'])
+  })
+
+  it('in a group, anyone in it may have paid — even someone not sharing the bill', () => {
+    expect(payerCandidates({ participants: people(ME_ID, 'riya'), payerId: ME_ID }, makeGroup().memberIds)).toEqual([ME_ID, 'riya', 'sam', 'neha'])
+  })
+})
+
+describe('a split filed under a group is between its members', () => {
+  const goa = makeGroup()
+
+  it('finds who in the split is not in the group', () => {
+    expect(outsideGroup(form({ participants: people(ME_ID, 'riya', 'zed', 'kabir') }), goa)).toEqual(['zed', 'kabir'])
+    expect(outsideGroup(form({ participants: people(ME_ID, 'riya') }), goa)).toEqual([])
+  })
+
+  it('takes outsiders out, keeps what the members typed, and never leaves an outsider as the payer', () => {
+    const before = form({ mode: 'exact', participants: [{ friendId: ME_ID, input: 500 }, { friendId: 'zed', input: 300 }, { friendId: 'riya', input: 200 }], payerId: 'zed' })
+    const after = withinGroup(before, goa)
+    expect(after.participants).toEqual([{ friendId: ME_ID, input: 500 }, { friendId: 'riya', input: 200 }])
+    expect(after.payerId).toBe(ME_ID)
+  })
+
+  it('leaves a split of members alone', () => {
+    const same = form({ participants: people(ME_ID, 'sam'), payerId: 'sam' })
+    expect(withinGroup(same, goa)).toBe(same)
+  })
+
+  it('a split of only outsiders becomes just you, which the group then fills with everyone', () => {
+    const after = withinGroup(form({ participants: people('zed') }), goa)
+    expect(after.participants).toEqual(people(ME_ID))
+    expect(withGroup(after, goa).participants.map((p) => p.friendId)).toEqual(goa.memberIds)
+  })
+
+  it('does not touch a bill (its items are assigned to people)', () => {
+    const bill = form({ bill: BILL, participants: people(ME_ID, 'zed') })
+    expect(withinGroup(bill, goa)).toBe(bill)
   })
 })
 

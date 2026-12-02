@@ -21,12 +21,23 @@ export function canRecord(): boolean {
 }
 
 /**
- * Phones give the microphone to one listener at a time: the browser's speech recognition and a
- * recording can't both run (on Android the second one hears silence). There we record only.
+ * Whether the microphone goes to one listener at a time here: then the browser's speech
+ * recognition and a recording can't both run (on Android the second one hears silence), and we
+ * record only. True for phones and tablets — by their name, or by having touch and no mouse (a
+ * phone asking for the "desktop site") — and for every browser but desktop Chrome and Edge, the
+ * only ones known to share the microphone between the two.
  */
 export function oneMicAtATime(): boolean {
   if (typeof navigator === 'undefined') return false
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent))
+  const ua = navigator.userAgent
+  if (/Android|iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua))) return true
+  const touchOnly =
+    navigator.maxTouchPoints > 0 &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    !window.matchMedia('(any-pointer: fine)').matches
+  return touchOnly || !/Chrome|Chromium|Edg\//.test(ua)
 }
 
 /* ------------------------------------------------------------------ sound → WAV */
@@ -86,7 +97,8 @@ export function loudness(block: Float32Array): number {
  * is learnt as it goes (the quietest it has been lately), so a fan or a café doesn't read as speech.
  */
 export function createVoiceMeter() {
-  let floor = QUIET_FLOOR
+  /** The room's own noise: the quietest reading lately (unknown until the first one). */
+  let floor: number | null = null
   let spokenMs = 0
   let quietMs = 0
   let peak = 0
@@ -94,8 +106,9 @@ export function createVoiceMeter() {
     /** One block of sound, `ms` long, this loud. Returns true while it's speech. */
     feed(level: number, ms: number): boolean {
       peak = Math.max(peak, level)
-      // The floor drops fast to a quieter reading and creeps up slowly.
-      floor = level < floor ? level * 0.5 + floor * 0.5 : floor * 0.995 + level * 0.005
+      // The floor falls at once to a quieter reading, and rises only slowly and by the clock —
+      // never with how loud it is now, or a long sentence would raise it until speech read as quiet.
+      floor = floor === null || level < floor ? level : Math.min(level, floor * (1 + 0.00003 * ms) + 0.000002 * ms)
       const speaking = level > Math.max(QUIET_FLOOR, floor * 2.6)
       if (speaking) {
         spokenMs += ms
@@ -125,6 +138,8 @@ export function createVoiceMeter() {
 export interface MicRecording {
   /** Stops and hands over the recording as a WAV file; null when there's nothing worth sending. */
   finish(): Uint8Array | null
+  /** The recording so far, as a WAV file, while it carries on; null when there's nothing worth sending yet. */
+  peek(): Uint8Array | null
   /** Stops and throws the recording away. */
   cancel(): void
   /** 0…1, how loud it is right now (for a level meter). */
@@ -188,19 +203,24 @@ export async function startRecording(onBlock?: (rec: MicRecording) => void): Pro
     void context.close().catch(() => undefined)
   }
 
+  const wav = (): Uint8Array | null => {
+    // Too long to send, nothing said, or a dead microphone: there's no recording to use.
+    if (samples === 0 || samples > maxSamples || meter.spokenMs < 250 || meter.peak === 0) return null
+    const all = new Float32Array(samples)
+    let at = 0
+    for (const block of blocks) {
+      all.set(block, at)
+      at += block.length
+    }
+    return encodeWav(all, Math.min(rate, RECORD_RATE))
+  }
+
   const rec: MicRecording = {
     finish() {
       close()
-      // Too long to send, nothing said, or a dead microphone: there's no recording to use.
-      if (samples === 0 || samples > maxSamples || meter.spokenMs < 250 || meter.peak === 0) return null
-      const all = new Float32Array(samples)
-      let at = 0
-      for (const block of blocks) {
-        all.set(block, at)
-        at += block.length
-      }
-      return encodeWav(all, Math.min(rate, RECORD_RATE))
+      return wav()
     },
+    peek: wav,
     cancel: close,
     level: () => now,
     seconds: () => samples / Math.min(rate, RECORD_RATE),

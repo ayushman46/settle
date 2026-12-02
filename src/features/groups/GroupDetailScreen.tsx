@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Archive, ArchiveRestore, ArrowRight, Camera, Ellipsis, HandCoins, Mic, Pencil, Plus, Share2, Trash2, UserPen } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowRight, Camera, Ellipsis, HandCoins, Mic, Pencil, Plus, Share2, Trash2, UserPlus, Users } from 'lucide-react'
 import { goBack, navigate, useRoute, useSearchParams } from '../../app/router'
 import {
   AvatarStack,
@@ -53,6 +53,7 @@ import { AiDescribeSheet } from '../home/AiDescribeSheet'
 import { VOICE_ENABLED } from '../home/voice.enabled'
 import { openBill } from '../bill/launch'
 import { EditGroupSheet } from './GroupSheets'
+import { AddPeopleSheet, GroupMembersSheet } from './MembersSheets'
 import { NextRoundCard } from './NextRoundCard'
 import { ROTATION_ENABLED } from './rotation.enabled'
 import { RotationSheet } from './RotationSheet'
@@ -110,7 +111,7 @@ function tabFrom(value: string | null): Tab {
   return value === 'balances' || value === 'totals' || value === 'board' ? value : 'expenses'
 }
 
-type Sheet = 'menu' | 'details' | 'members' | 'share' | 'delete' | 'rotation' | 'say'
+type Sheet = 'menu' | 'details' | 'members' | 'add' | 'share' | 'delete' | 'rotation' | 'say'
 
 /**
  * `/app/groups/:id` — one group: who's in and where you stand, then its expenses and recorded
@@ -193,17 +194,26 @@ function GroupDetail({ group, onLeaving }: { group: Group; onLeaving: (group: Gr
           title={group.name}
           subtitle={`${meta.label} · ${membersLabel(group.memberIds.length)}${TRIP_ENABLED && group.travelCurrency ? ` · ${t('groups.detail.spendingIn', { currency: group.travelCurrency })}` : ''}`}
         />
-        <button
-          type="button"
-          className={styles.members}
-          onClick={() => setSheet('members')}
-          aria-label={t('groups.detail.members.aria', { names: memberNames.join(', ') })}
-        >
-          <AvatarStack people={people} max={5} size="sm" />
-          <span className={styles.membersLabel} aria-hidden="true">
-            {group.memberIds.length > 1 ? t('groups.detail.members') : t('groups.detail.addPeople')}
-          </span>
-        </button>
+        <div className={styles.people}>
+          <button
+            type="button"
+            className={styles.members}
+            onClick={() => setSheet('members')}
+            aria-label={t('groups.detail.members.aria', { names: memberNames.join(', ') })}
+          >
+            <AvatarStack people={people} max={5} size="sm" />
+            <span className={styles.membersLabel} aria-hidden="true">
+              {t('groups.detail.members')}
+            </span>
+          </button>
+          {/* Bringing someone in is its own option: the members list shows the group and nobody else. */}
+          {!group.archived && (
+            <button type="button" className={cx(styles.members, styles.addPeople)} onClick={() => setSheet('add')}>
+              <UserPlus aria-hidden="true" strokeWidth={2.25} />
+              <span className={styles.membersLabel}>{t('groups.detail.addPeople')}</span>
+            </button>
+          )}
+        </div>
       </header>
 
       {group.archived && (
@@ -263,7 +273,9 @@ function GroupDetail({ group, onLeaving }: { group: Group; onLeaving: (group: Gr
         onClose={() => setSheet(null)}
         onPick={(next) => (next === 'archive' ? archive(!group.archived) : setSheet(next))}
       />
-      <EditGroupSheet group={group} open={sheet === 'details' || sheet === 'members'} section={sheet === 'members' ? 'members' : 'details'} onClose={() => setSheet(null)} />
+      <EditGroupSheet group={group} open={sheet === 'details'} onClose={() => setSheet(null)} />
+      <GroupMembersSheet group={group} open={sheet === 'members'} onClose={() => setSheet(null)} />
+      <AddPeopleSheet group={group} open={sheet === 'add'} onClose={() => setSheet(null)} />
       <GroupShareSheet group={group} open={sheet === 'share'} onClose={() => setSheet(null)} />
       {VOICE_ENABLED && <AiDescribeSheet open={sheet === 'say'} onClose={() => setSheet(null)} startWith="voice" groupId={group.id} />}
       <DeleteSheet group={group} count={expenses.length} open={sheet === 'delete'} onClose={() => setSheet(null)} onConfirm={remove} />
@@ -566,7 +578,7 @@ function barWidth(value: number, top: number): CSSProperties {
 
 /* ------------------------------------------------------------------ sheets */
 
-type MenuPick = 'details' | 'members' | 'share' | 'archive' | 'delete'
+type MenuPick = 'details' | 'members' | 'add' | 'share' | 'archive' | 'delete'
 
 function MenuSheet({ group, open, onClose, onPick }: { group: Group; open: boolean; onClose: () => void; onPick: (pick: MenuPick) => void }) {
   const t = useT()
@@ -587,7 +599,8 @@ function MenuSheet({ group, open, onClose, onPick }: { group: Group; open: boole
     <BottomSheet open={open} onClose={onClose} eyebrow={group.name} title={t('groups.menu.title')}>
       <List className={styles.menu}>
         {item('details', <Pencil />, t('groups.menu.edit'), t('groups.menu.edit.subtitle'))}
-        {item('members', <UserPen />, t('groups.menu.members'), t('groups.menu.members.subtitle'))}
+        {item('members', <Users />, t('groups.menu.members'), t('groups.menu.members.subtitle'))}
+        {!group.archived && item('add', <UserPlus />, t('groups.menu.add'), t('groups.menu.add.subtitle'))}
         {item('share', <Share2 />, t('groups.menu.share'), t('groups.menu.share.subtitle'))}
         {group.archived
           ? item('archive', <ArchiveRestore />, t('groups.menu.unarchive'), t('groups.menu.unarchive.subtitle'))

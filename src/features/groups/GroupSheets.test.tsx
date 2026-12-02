@@ -51,7 +51,7 @@ function renderCreate() {
 function renderEdit(group: Group) {
   function Host() {
     const [open, setOpen] = useState(true)
-    return <EditGroupSheet group={group} open={open} onClose={() => setOpen(false)} section="details" />
+    return <EditGroupSheet group={group} open={open} onClose={() => setOpen(false)} />
   }
   const user = userEvent.setup()
   render(

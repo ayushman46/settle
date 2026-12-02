@@ -98,4 +98,7 @@ export const split = {
   'split.placeholder.health': 'दवाई, डॉक्टर की फ़ीस…',
   'split.placeholder.other': 'डिनर, किराया, कैब, Netflix…',
   'split.template.rent.title': 'किराया',
+  // ग्रुप का खर्च सिर्फ़ उसके सदस्यों में बँटता है।
+  'split.group.outsiders.removed': '{count, plural, one {{names} {group} में नहीं हैं, इसलिए इस खर्च से हटाए गए} other {{names} {group} में नहीं हैं, इसलिए इस खर्च से हटाए गए}}',
+  'split.group.outsiders.bill': '{count, plural, one {{names} {group} में नहीं हैं। पहले उन्हें ग्रुप में जोड़ें, या कोई और ग्रुप चुनें।} other {{names} {group} में नहीं हैं। पहले उन्हें ग्रुप में जोड़ें, या कोई और ग्रुप चुनें।}}',
 } as const satisfies Messages

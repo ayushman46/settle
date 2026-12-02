@@ -25,7 +25,6 @@ export const voice = {
   'voice.banner.body': 'தொகையையும் யார் இருக்கிறார்கள் என்பதையும் சரிபார்த்து, சேமியுங்கள்.',
   // The language sheet.
   'voice.lang.title': 'இந்த மொழியில் பேசுங்கள்',
-  'voice.lang.note': 'உங்கள் உலாவி உங்கள் குரலை உரையாக மாற்றுகிறது — இதற்கு Chrome, Google பேச்சுச் சேவையைப் பயன்படுத்துகிறது. Settle ஒருபோதும் ஒலியைப் பதிவு செய்வதோ வைத்திருப்பதோ இல்லை.',
   'voice.lang.en.english': 'ஆங்கிலம் (இந்தியா)',
   'voice.lang.hi.english': 'இந்தி · Hinglish-க்கும்',
   'voice.lang.bn.english': 'வங்காளம்',

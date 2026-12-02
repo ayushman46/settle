@@ -4,6 +4,7 @@ import {
   ActionBar,
   Banner,
   Button,
+  describePeople,
   EmptyState,
   Money,
   PageTitle,
@@ -15,7 +16,7 @@ import {
   useToast,
 } from '../../components'
 import { t, tx, useT } from '../../i18n'
-import { ExpenseError, saveExpense, useFriendsById, useProfile, type ExpenseDraft } from '../../data'
+import { ExpenseError, groupsStore, saveExpense, useFriendsById, useProfile, type ExpenseDraft } from '../../data'
 import { ME_ID, type Expense } from '../../domain/types'
 import { today } from '../../engine/dates'
 import { CategoryPicker, DateField, FriendAvatar, friendLabel, friendObjectLabel, PayerPicker } from '../../kit/index-a'
@@ -90,6 +91,18 @@ export function ResultScreen() {
   const friendsById = useFriendsById()
   const profile = useProfile()
   const { currency, meta, items, people } = session
+
+  /** Files the bill under a group — only when everyone at the table is in it. */
+  const pickGroup = (groupId: string | null): void => {
+    const picked = groupId ? (groupsStore.get().find((g) => g.id === groupId) ?? null) : null
+    const outsiders = picked ? people.filter((p) => !picked.memberIds.includes(p.id)) : []
+    if (picked && outsiders.length > 0) {
+      haptic('warning')
+      toast(t('split.group.outsiders.bill', { names: describePeople(outsiders.map((p) => friendLabel(p.id, friendsById[p.id] ?? null))), group: picked.name, count: outsiders.length }), { tone: 'warning' })
+      return
+    }
+    dispatch({ type: 'setGroup', groupId })
+  }
 
   const progress = useEntranceProgress()
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
@@ -277,7 +290,7 @@ export function ResultScreen() {
             onChange={(id) => dispatch({ type: 'setPayer', personId: id })}
           />
           <DateField value={date} onChange={(value) => dispatch({ type: 'setDate', date: value })} />
-          <GroupPicker value={session.groupId} onChange={(groupId) => dispatch({ type: 'setGroup', groupId })} />
+          <GroupPicker value={session.groupId} onChange={pickGroup} />
         </div>
         <CategoryPicker
           value={category}

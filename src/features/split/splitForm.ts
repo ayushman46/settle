@@ -399,10 +399,33 @@ export function formToDraft(form: SplitForm, id?: string, conversion: Conversion
   }
 }
 
-/** Everyone who could have paid: you, the people in the split, and whoever is set as payer now. */
-export function payerCandidates(form: Pick<SplitForm, 'participants' | 'payerId'>): string[] {
-  const ids = [ME_ID, ...form.participants.map((p) => p.friendId), form.payerId]
+/**
+ * Everyone who could have paid: you, the people in the split, and whoever is set as payer now —
+ * and, for a split in a group, the rest of the group (someone can pay for a bill they don't share).
+ */
+export function payerCandidates(form: Pick<SplitForm, 'participants' | 'payerId'>, memberIds: readonly string[] = []): string[] {
+  const ids = [ME_ID, ...form.participants.map((p) => p.friendId), form.payerId, ...memberIds]
   return ids.filter((id, i) => ids.indexOf(id) === i)
+}
+
+/** The people in the split who aren't in `group` (a split filed under a group is between its members). */
+export function outsideGroup(form: Pick<SplitForm, 'participants'>, group: Pick<Group, 'memberIds'>): string[] {
+  return form.participants.map((p) => p.friendId).filter((id) => !group.memberIds.includes(id))
+}
+
+/**
+ * The split with only `group`'s members in it: anyone else is taken out (their typed amounts go
+ * with them), and a payer from outside the group becomes you. Bills are left as they are — their
+ * items are assigned to people, so the caller refuses the group instead.
+ */
+export function withinGroup(form: SplitForm, group: Pick<Group, 'memberIds'>): SplitForm {
+  if (form.bill) return form
+  const members = new Set(group.memberIds)
+  const kept = form.participants.filter((p) => members.has(p.friendId))
+  const payerId = members.has(form.payerId) ? form.payerId : ME_ID
+  if (kept.length === form.participants.length && payerId === form.payerId) return form
+  // Nobody left: back to just you, which the group then fills with everyone.
+  return { ...form, participants: kept.length > 0 ? kept : [{ friendId: ME_ID, input: null }], payerId }
 }
 
 /** Each person's share of a form that can be saved (same maths as saving it). */

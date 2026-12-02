@@ -25,7 +25,6 @@ export const voice = {
   'voice.banner.body': 'మొత్తం, ఎవరు ఉన్నారో చెక్ చేసి, సేవ్ చేయండి.',
   // The language sheet.
   'voice.lang.title': 'ఈ భాషలో మాట్లాడండి',
-  'voice.lang.note': 'మీ బ్రౌజర్ మీ వాయిస్‌ను టెక్స్ట్‌గా మారుస్తుంది — దీనికి Chrome, Google స్పీచ్ సేవను ఉపయోగిస్తుంది. Settle ఎప్పుడూ ఆడియోను రికార్డ్ చేయదు, ఉంచదు.',
   'voice.lang.en.english': 'ఇంగ్లీష్ (భారత్)',
   'voice.lang.hi.english': 'హిందీ · Hinglish కోసం కూడా',
   'voice.lang.bn.english': 'బెంగాలీ',

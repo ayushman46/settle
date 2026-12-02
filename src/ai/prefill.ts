@@ -278,7 +278,10 @@ const NOT_ME = /\b(?:except|excluding|without|but|not|other\s+than)\s+(?:me|myse
 export function spreadToGroup(d: DescribedSplit, text: string, members: readonly string[]): DescribedSplit {
   if (d.mode !== 'equal' && d.mode !== 'shares') return d
   if (members.length === 0) return d
-  if (!WHOLE_GROUP.test(text) && missingPeople(d) === 0) return d
+  const whole = WHOLE_GROUP.test(text)
+  if (!whole && missingPeople(d) === 0) return d
+  // "Netflix 649 for 4" in a group of nine isn't everyone: the count stays, for the user to say who.
+  if (!whole && typeof d.headcount === 'number' && d.headcount < members.length) return d
   const leaveMeOut = NOT_ME.test(text)
   const named = new Set(d.people.map((p) => looseKey(p.name)))
   const people = d.mode === 'shares' ? d.people.map((p) => ({ ...p, value: p.value ?? 1 })) : [...d.people]

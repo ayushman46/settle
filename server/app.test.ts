@@ -909,9 +909,9 @@ describe('POST /api/transcribe', () => {
     await expectError(await postTranscribe(makeApp({ apiKey: null }), { audio: wavBase64(3) }), 503, 'not_configured')
   })
 
-  it('stops a script after 40 recordings in ten minutes', async () => {
+  it('stops a script after 120 recordings in ten minutes', async () => {
     const app = makeApp()
-    for (let i = 0; i < 40; i++) await postTranscribe(app, {}, '198.51.100.44')
+    for (let i = 0; i < 120; i++) await postTranscribe(app, {}, '198.51.100.44')
     await expectError(await postTranscribe(app, { audio: wavBase64(3) }, '198.51.100.44'), 429, 'rate_limited')
   })
 })

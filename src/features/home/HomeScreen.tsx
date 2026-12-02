@@ -5,6 +5,7 @@ import { Screen, SearchPill } from '../../components'
 import { useHasData, useSummary } from '../../data'
 import { BalanceCard } from '../../kit/BalanceCard'
 import { useT } from '../../i18n'
+import { canRecord } from '../../lib/recorder'
 import { isSpeechSupported } from '../../lib/speech'
 import { useAiQuota } from '../../pro/quota'
 import { useHealth } from '../../state/health'
@@ -64,7 +65,7 @@ export function HomeScreen() {
   const [saying, setSaying] = useState<false | 'type' | 'voice'>(false)
   const aiOff = health !== 'loading' && health !== null && !health.configured
   // The mic only where the browser turns speech into text, and while the AI is on.
-  const showMic = VOICE_ENABLED && !aiOff && isSpeechSupported()
+  const showMic = VOICE_ENABLED && !aiOff && (isSpeechSupported() || canRecord())
 
   return (
     <Screen contentClassName={styles.content}>

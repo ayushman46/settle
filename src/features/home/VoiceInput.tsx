@@ -23,6 +23,8 @@ export interface VoiceHeard {
   alternatives: string[]
   /** The recording itself (a WAV file), when there is one: NVIDIA writes it down more exactly. */
   audio?: Uint8Array
+  /** `text` is already what NVIDIA wrote down from the recording (nothing more to transcribe). */
+  written?: boolean
 }
 
 /** What was said, tidied: number words as digits, speech recognition's slips undone. */
@@ -35,8 +37,14 @@ export function numbersHeard(said: string): HeardNumber[] {
   return findNumberPhrases(said).map((span) => ({ text: span.text, value: span.value }))
 }
 
-/** Quiet this long after speaking ends a recording (there are no words yet to judge the pause by). */
+/** Quiet this long after speaking ends a recording when there are no words to judge the pause by. */
 const RECORD_END_QUIET_MS = 3_000
+/** Quiet this long, and the recording so far is written down: the words decide how long to wait on. */
+const PROBE_QUIET_MS = 1_200
+/** While that's being written down, the pause can run this long before listening ends anyway. */
+const PROBE_PATIENCE_MS = 5_000
+/** Less new speech than this since the words were written (a cough, a click) doesn't make them stale. */
+const SAME_SPEECH_MS = 250
 /** Nothing said for this long: stop and say so. */
 const RECORD_NO_SPEECH_MS = 9_000
 
@@ -52,6 +60,12 @@ export interface VoiceInputProps {
   people?: readonly Friend[]
   nicknames?: Nicknames
   currency?: string
+  /**
+   * Writes a recording down (NVIDIA, told who may be named); null when it can't. Recording-only
+   * listening uses it at each pause, to show the words so far and to tell a finished split from
+   * a thinking pause.
+   */
+  transcribe?: (audio: Uint8Array) => Promise<string | null>
 }
 
 const NO_PEOPLE: readonly Friend[] = []
@@ -66,12 +80,36 @@ const NO_NICKNAMES: Nicknames = {}
 export default function VoiceInput(props: VoiceInputProps) {
   // Phones give the microphone to one listener at a time, and some browsers have no speech
   // recognition at all: there the recording alone is taken, and NVIDIA writes it down.
-  const [recordOnly] = useState(() => canRecord() && (oneMicAtATime() || !isSpeechSupported()))
-  return recordOnly ? <HearInput {...props} /> : <LiveInput {...props} />
+  const [recordOnly, setRecordOnly] = useState(() => canRecord() && (oneMicAtATime() || !isSpeechSupported()))
+  /** The recorder was tried here and gave no sound: the browser's own recognition listens instead, by itself. */
+  const [recorderFailed, setRecorderFailed] = useState(false)
+  if (recordOnly) {
+    const stalled = isSpeechSupported()
+      ? () => {
+          setRecorderFailed(true)
+          setRecordOnly(false)
+        }
+      : undefined
+    return <HearInput {...props} onStalled={stalled} />
+  }
+  return <LiveInput {...props} alongside={!recorderFailed && canRecord() && !oneMicAtATime()} />
 }
 
-/** Listening with the browser's speech recognition (the words appear live), recording alongside where that's possible. */
-function LiveInput({ lang, onLanguage, onResult, onError, onDone, people = NO_PEOPLE, nicknames = NO_NICKNAMES, currency = 'INR' }: VoiceInputProps) {
+/** When a recording has started but no sound has come from it after this long, it isn't going to. */
+const RECORDER_STALL_MS = 2_000
+
+/** Listening with the browser's speech recognition (the words appear live), recording alongside where that's possible (`alongside`). */
+function LiveInput({
+  lang,
+  onLanguage,
+  onResult,
+  onError,
+  onDone,
+  people = NO_PEOPLE,
+  nicknames = NO_NICKNAMES,
+  currency = 'INR',
+  alongside = false,
+}: VoiceInputProps & { alongside?: boolean }) {
   const t = useT()
   const speech = useSpeech(lang, { silenceFor: (heard) => pauseToEnd(heard, people, nicknames, currency) })
   const { start, stop, status, result, error } = speech
@@ -89,7 +127,7 @@ function LiveInput({ lang, onLanguage, onResult, onError, onDone, people = NO_PE
   // The same words, recorded: a better transcript comes from the recording once it ends.
   const recording = useRef<MicRecording | null>(null)
   useEffect(() => {
-    if (!canRecord()) return
+    if (!alongside) return
     let gone = false
     void startRecording()
       .then((rec) => {
@@ -102,7 +140,7 @@ function LiveInput({ lang, onLanguage, onResult, onError, onDone, people = NO_PE
       recording.current?.cancel()
       recording.current = null
     }
-  }, [])
+  }, [alongside])
 
   // The outcome goes to the sheet once the recogniser has finished.
   const wasListening = useRef(false)
@@ -194,13 +232,30 @@ function LiveInput({ lang, onLanguage, onResult, onError, onDone, people = NO_PE
  * shows it's hearing you, it ends on a pause after speech, on Stop or at the limit, and the
  * recording is handed over to be written down.
  */
-function HearInput({ lang, onLanguage, onResult, onError, onDone }: VoiceInputProps) {
+function HearInput({
+  lang,
+  onLanguage,
+  onResult,
+  onError,
+  onDone,
+  people = NO_PEOPLE,
+  nicknames = NO_NICKNAMES,
+  currency = 'INR',
+  transcribe,
+  onStalled,
+}: VoiceInputProps & {
+  /** The recording started but no sound came from it (some browsers hold audio back): listen another way. */
+  onStalled?: () => void
+}) {
   const t = useT()
   const language = voiceLanguage(lang)
-  const latest = useRef({ onResult, onError, onDone })
+  const latest = useRef({ onResult, onError, onDone, transcribe, people, nicknames, currency, onStalled })
   useEffect(() => {
-    latest.current = { onResult, onError, onDone }
+    latest.current = { onResult, onError, onDone, transcribe, people, nicknames, currency, onStalled }
   })
+  /** The words so far, as written down at the last pause — and how much had been said by then. */
+  const words = useRef({ busy: false, askedAt: -1, raw: '', text: '', at: -1, wait: RECORD_END_QUIET_MS })
+  const [heardSoFar, setHeardSoFar] = useState('')
   const recording = useRef<MicRecording | null>(null)
   const [listening, setListening] = useState(false)
   const [level, setLevel] = useState(0)
@@ -216,8 +271,12 @@ function HearInput({ lang, onLanguage, onResult, onError, onDone }: VoiceInputPr
       recording.current = null
       setListening(false)
       if (!rec) return latest.current.onDone()
+      // Everything said is already written down (nothing new since the last pause): no second pass.
+      const w = words.current
+      const current = w.text !== '' && w.at >= 0 && rec.spokenMs() - w.at < SAME_SPEECH_MS
       const audio = rec.finish()
-      if (audio) latest.current.onResult({ text: '', heard: [], alternatives: [], audio })
+      if (current) latest.current.onResult({ text: w.text, heard: numbersHeard(w.raw), alternatives: [], written: true })
+      else if (audio) latest.current.onResult({ text: '', heard: [], alternatives: [], audio })
       else if (how === 'stop' && rec.spokenMs() === 0) latest.current.onDone()
       else latest.current.onError('no_speech')
     }
@@ -225,19 +284,59 @@ function HearInput({ lang, onLanguage, onResult, onError, onDone }: VoiceInputPr
 
   useEffect(() => {
     let gone = false
+    let stall: ReturnType<typeof setTimeout> | null = null
     ended.current = false
+    words.current = { busy: false, askedAt: -1, raw: '', text: '', at: -1, wait: RECORD_END_QUIET_MS }
     void startRecording((rec) => {
       if (gone || ended.current) return
       setLevel(rec.level())
       setSeconds(Math.floor(rec.seconds()))
-      if (rec.spokenMs() >= 400 && rec.quietMs() >= RECORD_END_QUIET_MS) end.current('pause')
-      else if (rec.spokenMs() < 250 && rec.seconds() * 1000 >= RECORD_NO_SPEECH_MS) end.current('silent')
+      const spoken = rec.spokenMs()
+      const quiet = rec.quietMs()
+      const w = words.current
+      // A pause: have the recording so far written down, unless that's been asked for this much speech already.
+      const write = latest.current.transcribe
+      if (write && !w.busy && spoken >= 400 && quiet >= PROBE_QUIET_MS && spoken - w.askedAt >= SAME_SPEECH_MS) {
+        const audio = rec.peek()
+        if (audio) {
+          w.busy = true
+          w.askedAt = spoken
+          void write(audio)
+            .then((raw) => {
+              if (gone || ended.current || !raw) return
+              const text = tidySpoken(raw)
+              const { people: who, nicknames: names, currency: money } = latest.current
+              words.current = { ...words.current, raw, text, at: spoken, wait: pauseToEnd(text, who, names, money) }
+              setHeardSoFar(text)
+            })
+            .catch(() => undefined)
+            .finally(() => {
+              words.current.busy = false
+            })
+        }
+      }
+      // How long this pause may run: by the words when they cover everything said (short once it
+      // reads as a whole split, longer while it doesn't); patiently while they're being written.
+      const judged = w.at >= 0 && spoken - w.at < SAME_SPEECH_MS
+      const wait = judged ? w.wait : w.busy ? PROBE_PATIENCE_MS : RECORD_END_QUIET_MS
+      if (spoken >= 400 && quiet >= wait) end.current('pause')
+      else if (spoken < 250 && rec.seconds() * 1000 >= RECORD_NO_SPEECH_MS) end.current('silent')
       else if (rec.seconds() >= MAX_RECORD_SECONDS - 1) end.current('pause')
     })
       .then((rec) => {
         if (gone) return rec.cancel()
         recording.current = rec
         setListening(true)
+        // No sound at all from a recording that has started: this browser isn't letting it run.
+        stall = setTimeout(() => {
+          if (gone || ended.current || rec.seconds() > 0) return
+          ended.current = true
+          recording.current = null
+          rec.cancel()
+          setListening(false)
+          if (latest.current.onStalled) latest.current.onStalled()
+          else latest.current.onError('other')
+        }, RECORDER_STALL_MS)
       })
       .catch((error: unknown) => {
         if (gone) return
@@ -246,6 +345,7 @@ function HearInput({ lang, onLanguage, onResult, onError, onDone }: VoiceInputPr
       })
     return () => {
       gone = true
+      if (stall !== null) clearTimeout(stall)
       recording.current?.cancel()
       recording.current = null
     }
@@ -293,6 +393,13 @@ function HearInput({ lang, onLanguage, onResult, onError, onDone }: VoiceInputPr
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
         </span>
       </div>
+
+      {heardSoFar !== '' && (
+        <>
+          <p className="visually-hidden">{`“${heardSoFar}…”`}</p>
+          <LiveDashboard text={heardSoFar} live={null} people={people} nicknames={nicknames} currency={currency} />
+        </>
+      )}
 
       <Button size="sm" variant="secondary" iconStart={<Square />} onClick={() => end.current('stop')} disabled={!listening} className={styles.stop}>
         {t('voice.listen.stop.cta')}

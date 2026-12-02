@@ -26,6 +26,16 @@ export interface PeoplePickerProps {
   max?: number
   /** The group this split belongs to: its members get their own row with a "Select all". */
   groupMemberIds?: readonly string[]
+  /**
+   * A closed list: only these people can be picked (a group's members, for a split in that group).
+   * Nobody else is listed and nobody new can be added — anyone already picked stays, so they can
+   * be taken out.
+   */
+  onlyIds?: readonly string[]
+  /** People who aren't offered (the ones already in the group, when adding to it). */
+  excludeIds?: readonly string[]
+  /** The heading over the list when it isn't everyone ("Not in this group yet"). Default "All people". */
+  listLabel?: string
   /** Accessible name of the search field. Default "Search or add people". */
   label?: string
   /** Put the cursor in the search field straight away. */
@@ -55,6 +65,9 @@ export function PeoplePicker({
   includeMe = true,
   max,
   groupMemberIds,
+  onlyIds,
+  excludeIds,
+  listLabel,
   label,
   autoFocus = false,
   className,
@@ -79,14 +92,20 @@ export function PeoplePicker({
   const selected = useMemo(() => new Set(picked), [picked])
   const full = picked.length >= limit
 
-  const pool = useMemo(() => (includeMe ? friends : friends.filter((f) => f.id !== ME_ID)), [friends, includeMe])
+  // A closed list never takes a new name.
+  const canAdd = allowAdd && onlyIds === undefined
+  const pool = useMemo(() => {
+    const only = onlyIds ? new Set(onlyIds) : null
+    const excluded = new Set(excludeIds ?? [])
+    return friends.filter((f) => (includeMe || f.id !== ME_ID) && !excluded.has(f.id) && (only === null || only.has(f.id) || selected.has(f.id)))
+  }, [friends, includeMe, onlyIds, excludeIds, selected])
   const byId = useMemo(() => new Map(pool.map((f) => [f.id, f])), [pool])
   const memberSet = useMemo(() => (groupMemberIds ? new Set(groupMemberIds) : null), [groupMemberIds])
 
   const searching = nameKey(query) !== ''
   const results = useMemo(() => searchPeople(pool, query), [pool, query])
   const exact = searching ? exactPerson(pool, query) : null
-  const addName = allowAdd && searching && !exact ? newPersonName(query) : null
+  const addName = canAdd && searching && !exact ? newPersonName(query) : null
   // What Enter picks: the person with exactly this name, else the only one it clearly means
   // ("riya" → Riya Sharma, rather than a second "Riya"), else the only result when adding is off.
   const enterPick = searching
@@ -283,7 +302,7 @@ export function PeoplePicker({
         hideLabel
         type="text"
         value={query}
-        placeholder={allowAdd ? t('kit.people.placeholder.add') : t('kit.people.placeholder')}
+        placeholder={canAdd ? t('kit.people.placeholder.add') : onlyIds ? t('kit.people.placeholder.group') : t('kit.people.placeholder')}
         autoFocus={autoFocus}
         autoComplete="off"
         autoCapitalize="words"
@@ -349,13 +368,15 @@ export function PeoplePicker({
 
       <section className={styles.all} aria-labelledby={listLabelId}>
         <p id={listLabelId} className={cx(styles.overline, searching && 'visually-hidden')}>
-          {searching ? t('kit.people.list.results') : t('kit.people.list.all')}
+          {searching ? t('kit.people.list.results') : (listLabel ?? (onlyIds ? t('kit.people.list.group') : t('kit.people.list.all')))}
         </p>
         <ul ref={listRef} className={styles.list} role="list" onKeyDown={onListKeyDown}>
           {!enterPick && addRow}
           {listed.map((friend) => {
             const on = selected.has(friend.id)
-            const member = memberSet?.has(friend.id) === true
+            // In a closed list everyone is a member: only someone who isn't needs saying.
+            const member = onlyIds === undefined && memberSet?.has(friend.id) === true
+            const outsider = onlyIds !== undefined && !onlyIds.includes(friend.id)
             return (
               <li key={friend.id}>
                 <button
@@ -375,6 +396,12 @@ export function PeoplePicker({
                         <span className={styles.rowSub}>{t('kit.people.list.member')}</span>
                       </>
                     )}
+                    {outsider && (
+                      <>
+                        {' '}
+                        <span className={styles.rowSub}>{t('kit.people.list.outsider')}</span>
+                      </>
+                    )}
                   </span>
                   <span className={styles.check} aria-hidden="true">
                     <Check strokeWidth={3} />
@@ -386,11 +413,11 @@ export function PeoplePicker({
           {enterPick && addRow}
         </ul>
         {searching && listed.length === 0 && !addName && (
-          <p className={styles.empty}>{t('kit.people.noMatch', { query: query.trim() })}</p>
+          <p className={styles.empty}>{onlyIds ? t('kit.people.noMatch.group', { query: query.trim() }) : t('kit.people.noMatch', { query: query.trim() })}</p>
         )}
         {!searching && onlyMe && (
           <p className={styles.empty}>
-            {allowAdd ? t('kit.people.empty.add', { brand: BRAND.name }) : t('kit.people.empty')}
+            {canAdd ? t('kit.people.empty.add', { brand: BRAND.name }) : t('kit.people.empty')}
           </p>
         )}
       </section>

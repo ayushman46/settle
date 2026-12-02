@@ -219,6 +219,48 @@ describe('NewSplitScreen — starting points', SCREEN, () => {
     expect(expensesStore.get()[0]).toMatchObject({ groupId: 'g1', currency: 'INR' })
   })
 
+  it('a split in a group is between its members: nobody else is offered, and no new name is added', async () => {
+    // Riya and Sam are in the flat; Neha is a friend who isn't.
+    seedGroup({ name: 'Flat 4B', memberIds: [ME_ID, 'riya', 'sam'] })
+    const { user } = renderApp('/app/split/new?group=g1')
+    expect(screen.getByRole('list', { name: 'Picked: 3 people' })).toBeInTheDocument()
+    const everyone = screen.getByRole('region', { name: 'Everyone in this group' })
+    expect(within(everyone).getAllByRole('checkbox')).toHaveLength(3)
+    expect(screen.queryByRole('checkbox', { name: /Neha/ })).not.toBeInTheDocument()
+
+    const people = screen.getByRole('textbox', { name: 'Search or add people' })
+    await user.type(people, 'Neha{Enter}')
+    expect(screen.getByText('No one called “Neha” in this group. Add them to the group first.')).toBeInTheDocument()
+    await user.clear(people)
+    await user.type(people, 'Zubin{Enter}')
+    expect(screen.queryByRole('button', { name: /^Add “Zubin”/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Picked: 3 people' })).toBeInTheDocument()
+    await user.clear(people)
+
+    await user.type(amountField(), '900')
+    await user.click(saveButton())
+    const saved = expensesStore.get()[0]
+    expect(saved?.groupId).toBe('g1')
+    expect(saved?.participants.map((p) => p.friendId).sort()).toEqual([ME_ID, 'riya', 'sam'].sort())
+  })
+
+  it('filing a split under a group takes out anyone who is not in it, and says so (with an undo)', async () => {
+    seedGroup({ name: 'Flat 4B', memberIds: [ME_ID, 'riya', 'sam'] })
+    const { user } = renderApp('/app/split/new')
+    await pickPerson(user, 'Riya')
+    await pickPerson(user, 'Neha')
+    expect(screen.getByRole('list', { name: 'Picked: 3 people' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Group/ }))
+    await user.click(await screen.findByRole('radio', { name: /Flat 4B/ }))
+    expect(await screen.findByText('Neha Sharma isn’t in Flat 4B, so they’re out of this split')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Picked: 2 people' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /Neha/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Undo/ }))
+    expect(await screen.findByRole('list', { name: 'Picked: 3 people' })).toBeInTheDocument()
+  })
+
   it('says when a split in another currency settles outside its group', async () => {
     seedGroup()
     const { user } = renderApp('/app/split/new?group=g1')

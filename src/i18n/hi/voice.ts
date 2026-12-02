@@ -30,8 +30,6 @@ export const voice = {
 
   // The language sheet.
   'voice.lang.title': 'किस भाषा में बोलेंगे',
-  'voice.lang.note':
-    'आपका ब्राउज़र आपकी आवाज़ को टेक्स्ट में बदलता है — Chrome इसके लिए Google की स्पीच सर्विस इस्तेमाल करता है। Settle कभी ऑडियो रिकॉर्ड या सेव नहीं करता।',
   'voice.lang.en.english': 'अंग्रेज़ी (भारत)',
   'voice.lang.hi.english': 'हिन्दी · हिंग्लिश के लिए भी',
   'voice.lang.bn.english': 'बांग्ला',

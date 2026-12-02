@@ -50,6 +50,25 @@
   font: var(--text-label);
 }
 
+/* Members, and (apart from it) Add people. */
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.addPeople {
+  padding-inline: var(--s-3);
+  color: var(--accent-ink);
+}
+
+.addPeople svg {
+  width: 18px;
+  height: 18px;
+}
+
 /* ---------- Where I stand (the dark premium card) ---------- */
 
 .standing {

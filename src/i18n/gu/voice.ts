@@ -23,7 +23,6 @@ export const voice = {
   'voice.banner.body': 'રકમ અને કોણ છે તે તપાસો, પછી સેવ કરો.',
 
   'voice.lang.title': 'આ ભાષામાં બોલો',
-  'voice.lang.note': 'તમારું બ્રાઉઝર તમારા અવાજને લખાણમાં ફેરવે છે — એ માટે Chrome, Google ની સ્પીચ સેવા વાપરે છે. Settle ક્યારેય ઑડિયો રેકોર્ડ કરતું નથી કે રાખતું નથી.',
   'voice.lang.en.english': 'અંગ્રેજી (ભારત)',
   'voice.lang.hi.english': 'હિન્દી · હિંગ્લિશ માટે પણ',
   'voice.lang.bn.english': 'બંગાળી',

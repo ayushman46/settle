@@ -1,8 +1,9 @@
 /**
  * Speech to text for "Speak to split" — a thin, typed layer over the browser's Web Speech API
  * (`SpeechRecognition`, `webkitSpeechRecognition` in Chrome and Safari). The browser does the
- * recognising (Chrome online, through Google's speech service; Safari partly on the device);
- * Settle never records or keeps audio. One recognizer at a time; 90 s at most per go, so a long
+ * recognising (Chrome online, through Google's speech service; Safari partly on the device).
+ * The recording that NVIDIA writes down is `recorder.ts`'s; nothing here keeps audio. One
+ * recognizer at a time; 90 s at most per go, so a long
  * split ("Goa trip: villa 24,000 Riya paid, cab 3,200 Sam paid, …") fits in one breath or ten.
  *
  * Numbers in words ("dhai hazaar") are turned into digits by the caller with the shared grammar

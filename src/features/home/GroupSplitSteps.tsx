@@ -68,6 +68,8 @@ export function GroupSplitSteps({ draft, text, spoken, groupId, groupName, curre
   const toCheck = namesToCheck(state)
   const everyone = state.included.length === members.length
   const issueWho = whoIssue(state)
+  // "for 4" was said, and a different number is ticked: worth a look before going on.
+  const counted = typeof draft.headcount === 'number' && draft.headcount !== state.included.length ? draft.headcount : null
   const issuePaid = paidIssue(state)
   // Who paid: the people sharing it first (it's nearly always one of them), then the rest of the group.
   const payers = [...members.filter((m) => state.included.includes(m.id)), ...members.filter((m) => !state.included.includes(m.id))]
@@ -238,6 +240,9 @@ export function GroupSplitSteps({ draft, text, spoken, groupId, groupName, curre
             <p className={cx(styles.blockNote, nudged && issueWho === 'people' && styles.blockCheck)} role={nudged && issueWho === 'people' ? 'alert' : undefined}>
               {nudged && issueWho === 'people' ? t('voice.group.need.people') : (shareLine ?? t('voice.group.who.onlyMembers', { group: groupName }))}
             </p>
+            {counted !== null && (
+              <p className={cx(styles.blockNote, styles.blockCheck)}>{t('voice.group.who.counted', { said: counted, count: state.included.length })}</p>
+            )}
           </div>
 
           <div className={styles.actions}>

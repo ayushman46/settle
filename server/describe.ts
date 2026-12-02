@@ -369,6 +369,17 @@ export type DescribeOutcome = { kind: 'split'; split: DescribedSplit } | { kind:
 
 const NOT_A_SPLIT: DescribeOutcome = { kind: 'not_a_split' }
 
+/** Whether the text itself says that many people: the number (in digits or words), or "both"/"couple" for two. */
+export function mentionsCount(text: string, count: number): boolean {
+  // The number on its own ("for 2, Riya and…"), not inside an amount ("2,400", "2.5") or a percentage.
+  if (new RegExp(`(?<![\\d.,])${count}(?![\\d%]|[.,]\\d)`).test(normalizeNumberWords(text))) return true
+  // Number words that only count in context ("for four", "all three of us") are left as words above.
+  const WORDS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+  const word = WORDS[count - 2]
+  if (word !== undefined && new RegExp(`\\b${word}\\b`, 'i').test(text)) return true
+  return count === 2 && /\b(?:both|couple|pair|dono|donon)\b/i.test(text)
+}
+
 /** The model's answer, checked against the text. Never throws. */
 export function normalizeDescribed(raw: unknown, input: DescribeInput): DescribeOutcome {
   if (!isRecord(raw)) return NOT_A_SPLIT
@@ -404,6 +415,9 @@ export function normalizeDescribed(raw: unknown, input: DescribeInput): Describe
 
   const headcountRaw = parseNumber(pick(raw, FIELDS.headcount))
   let headcount = headcountRaw !== null && Number.isInteger(headcountRaw) && headcountRaw >= 2 && headcountRaw <= 100 && hasAmountCue(text) ? headcountRaw : null
+  // …and only a count the words themselves give ("for 4", "5 of us", "both of us"): asked about a
+  // sentence that names nobody, the model has answered with the number of known people it was told about.
+  if (headcount !== null && headcount > people.length && !mentionsCount(text, headcount)) headcount = null
   // "Netflix 649 for 4" counts the speaker unless they're out.
   if (headcount !== null && meIndex() === -1 && !excludesSpeaker(text) && people.length < headcount) people.unshift({ name: ME, value: null })
   if (headcount !== null && headcount < people.length) headcount = null

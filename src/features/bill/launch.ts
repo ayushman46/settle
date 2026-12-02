@@ -67,6 +67,11 @@ export function takeBillGroup(): string | null {
   return group
 }
 
+/** The same, without using it up: the people step offers only that group's members. */
+export function peekBillGroup(): string | null {
+  return wantedGroup
+}
+
 /** The hint `openBill({ kind: 'delivery' })` left for the scan step (once) — null when none. */
 export function takeScanHint(): ScanHint | null {
   const hint = scanHint

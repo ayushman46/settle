@@ -115,4 +115,7 @@ export const split = {
   'split.placeholder.health': 'Pharmacy, doctor’s visit…',
   'split.placeholder.other': 'Dinner, rent, cab, Netflix…',
   'split.template.rent.title': 'Rent',
+  // A split filed under a group is between the group's members.
+  'split.group.outsiders.removed': '{count, plural, one {{names} isn’t in {group}, so they’re out of this split} other {{names} aren’t in {group}, so they’re out of this split}}',
+  'split.group.outsiders.bill': '{count, plural, one {{names} isn’t in {group}. Add them to the group first, or pick another group.} other {{names} aren’t in {group}. Add them to the group first, or pick another group.}}',
 } as const satisfies Messages

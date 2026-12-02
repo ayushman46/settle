@@ -525,6 +525,9 @@ describe('normalizeDescribed — title, amount, category, headcount, date', () =
     expect(split(reply({ headcount: 2 }), input('dinner 2400 with riya and sam')).headcount).toBeNull()
     expect(split(reply({ headcount: 1.5 }), input('dinner 2400 with riya and sam')).headcount).toBeNull()
     expect(split(reply({ headcount: 4, amount: null }), input('pizza with riya and sam for four')).headcount).toBe(4)
+    // A count the words never give was made up (here: the people the model was told about).
+    expect(split(reply({ people: [{ name: 'Me', value: null }], headcount: 9 }), input('Dinner at Toit was 4850.')).headcount).toBeNull()
+    expect(split(reply({ people: [{ name: 'Me', value: null }], headcount: 2 }), input('Dinner 4850 for both of us')).headcount).toBe(2)
   })
 
   it('counts the speaker in a headcount unless they are out', () => {

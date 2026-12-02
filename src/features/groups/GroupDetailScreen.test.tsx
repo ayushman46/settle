@@ -4,6 +4,7 @@ import {
   addFriend,
   createGroup,
   expensesStore,
+  friendsStore,
   groupsStore,
   recordSettlement,
   saveExpense,
@@ -72,7 +73,7 @@ describe('GroupDetailScreen — header and standing', () => {
     const { user } = renderApp(path())
     expect(screen.getByRole('heading', { level: 1, name: 'Goa' })).toBeInTheDocument()
     expect(screen.getByText('Trip · 3 people')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Members: You, Riya, Sam. Manage members' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Members: You, Riya, Sam. See who’s in' })).toBeInTheDocument()
 
     const standing = screen.getByRole('region', { name: 'You’re owed' })
     expect(within(standing).getByText('₹500')).toBeInTheDocument()
@@ -272,17 +273,60 @@ describe('GroupDetailScreen — options', () => {
     expect(expensesStore.get()[0]).toMatchObject({ currency: 'EUR', total: 90000 })
   })
 
-  it('manages members, keeping anyone still owed', async () => {
+  it('Members shows the group and nobody else, with no way to add anyone', async () => {
     saveExpense(draft({ total: 90000, groupId: goa.id, with: [riya, sam] }))
-    const neha = addFriend({ name: 'Neha' }).id
+    addFriend({ name: 'Neha' })
     const { user } = renderApp(path())
     await user.click(screen.getByRole('button', { name: /^Members:/ }))
     const sheet = await screen.findByRole('dialog', { name: 'Members' })
-    await user.click(within(sheet).getByRole('button', { name: 'Remove Sam' }))
+    const rows = within(within(sheet).getByRole('list', { name: 'People in Goa' })).getAllByRole('listitem')
+    // Only the three members, each with where they stand in the group.
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^.*You.*You get back ₹600$/), expect.stringMatching(/Riya.*Owes ₹300/), expect.stringMatching(/Sam.*Owes ₹300/)])
+    expect(within(sheet).queryByText('Neha')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('button', { name: /add/i })).not.toBeInTheDocument()
+    // Someone with money still to settle can't be taken out yet.
+    expect(within(sheet).queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    expect(within(sheet).getAllByText('Settle up to remove')).toHaveLength(2)
+  })
+
+  it('takes someone who is all square out of the group, with an undo', async () => {
+    const { user } = renderApp(path())
+    await user.click(screen.getByRole('button', { name: /^Members:/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Members' })
+    await user.click(within(sheet).getByRole('button', { name: 'Remove Sam from the group' }))
+    expect(group()?.memberIds).toEqual([ME_ID, riya])
+    expect(await screen.findByText('Sam removed from Goa')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Undo/ }))
+    expect(group()?.memberIds).toEqual([ME_ID, riya, sam])
+  })
+
+  it('adds people from its own option: only people who are not in the group yet, or a new name', async () => {
+    const neha = addFriend({ name: 'Neha' }).id
+    const { user } = renderApp(path())
+    await user.click(screen.getByRole('button', { name: 'Add people' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Add people' })
+    // Riya and Sam are in already: they aren't offered again.
+    expect(within(sheet).queryByRole('checkbox', { name: /Riya/ })).not.toBeInTheDocument()
+    expect(within(sheet).queryByRole('checkbox', { name: /Sam/ })).not.toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Pick someone to add' })).toBeDisabled()
     await user.click(within(sheet).getByRole('checkbox', { name: /Neha/ }))
-    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
-    expect(group()?.memberIds).toEqual([ME_ID, riya, neha, sam])
-    expect(await screen.findByText('Sam stays in until they’re settled up')).toBeInTheDocument()
+    await user.type(within(sheet).getByRole('textbox', { name: 'Search your people or add a name' }), 'Kabir{Enter}')
+    await user.click(within(sheet).getByRole('button', { name: 'Add 2 people' }))
+    const kabir = friendsStore.get().find((f) => f.name === 'Kabir')?.id
+    expect(kabir).toBeDefined()
+    expect(group()?.memberIds).toEqual([ME_ID, riya, sam, neha, kabir])
+    expect(await screen.findByText('Neha and Kabir are in Goa now')).toBeInTheDocument()
+  })
+
+  it('the group menu has Members and Add people as separate options', async () => {
+    const { user } = renderApp(path())
+    await user.click(screen.getByRole('button', { name: 'Group options' }))
+    const menu = await screen.findByRole('dialog', { name: 'Group options' })
+    expect(within(menu).getByRole('button', { name: /^Members/ })).toHaveTextContent('See who’s in this group')
+    await user.click(within(menu).getByRole('button', { name: /^Add people/ }))
+    expect(await screen.findByRole('dialog', { name: 'Add people' })).toBeInTheDocument()
   })
 
   it('archives and unarchives', async () => {

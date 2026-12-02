@@ -340,18 +340,19 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
       if (controller.signal.aborted) return
       if (request.current === controller) request.current = null
       setWriting(false)
-      if (written) {
+      if (written.ok) {
         const { tidySpoken, numbersHeard } = await import('./VoiceInput')
-        const text = tidySpoken(written)
+        const text = tidySpoken(written.text)
         const was = said.trim()
         if (was && fold(was) !== fold(text)) alternatives = [was, ...alternatives.filter((a) => fold(a) !== fold(text))].slice(0, 3)
         else alternatives = alternatives.filter((a) => fold(a) !== fold(text))
-        heard = numbersHeard(written)
+        heard = numbersHeard(written.text)
         said = text
       }
       if (said.trim() === '') {
+        // Nothing from the browser either: say why — no connection, a busy service, or no words to make out.
         setPhase({ kind: 'idle' })
-        voiceFailed('no_speech')
+        voiceFailed(written.ok || written.reason === 'unreadable' ? 'no_speech' : written.reason === 'network' ? 'network' : 'other')
         return
       }
     }
@@ -537,6 +538,7 @@ export function AiDescribeSheet({ open, onClose, startWith, groupId }: AiDescrib
               people={people}
               nicknames={nicknames}
               currency={group?.currency ?? profile.currency}
+              transcribe={(audio) => transcribeRecording(audio, { people: people.map((f) => f.name), lang: voice.lang }).then((heard) => (heard.ok ? heard.text : null))}
             />
           </Suspense>
         )}

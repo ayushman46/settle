@@ -14,6 +14,7 @@ import type { Person, Session } from '../../types'
 import { CLAIMS_ENABLED } from '../claim/enabled'
 import { claimBoardPath, claimRoundFromBill, claimStartError } from '../claim/startClaimRound'
 import { linkToFriends, personById } from './billPeople'
+import { peekBillGroup } from './launch'
 import { PERSON_KEYS, restorePerson } from './undoMerge'
 import styles from './PeopleScreen.module.css'
 
@@ -31,7 +32,8 @@ export function PeopleScreen() {
   const { session, dispatch } = useSession()
   const flow = useFlow()
   const toast = useToast()
-  const group = useGroup(session.groupId)
+  // The group this bill is for (already filed under it, or opened from its page): only its members are offered.
+  const group = useGroup(session.groupId ?? peekBillGroup())
   const friendsById = useFriendsById()
   const profile = useProfile()
   const t = useT()
@@ -133,6 +135,7 @@ export function PeopleScreen() {
         onChange={onChange}
         max={MAX_PEOPLE}
         groupMemberIds={group?.memberIds}
+        onlyIds={group?.memberIds}
         label={t('bill.people.search.label')}
         className={styles.picker}
       />

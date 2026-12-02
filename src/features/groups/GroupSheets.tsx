@@ -1,9 +1,9 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Globe } from 'lucide-react'
-import { BottomSheet, Button, Chip, describePeople, EmojiPicker, TextField, useToast } from '../../components'
-import { createGroup, MAX_GROUP_NAME_LENGTH, updateGroup, useFriendsById, useProfile } from '../../data'
+import { BottomSheet, Button, Chip, EmojiPicker, TextField, useToast } from '../../components'
+import { createGroup, MAX_GROUP_NAME_LENGTH, updateGroup, useProfile } from '../../data'
 import { BRAND, ME_ID, type Group, type GroupKind } from '../../domain/types'
-import { friendLabel, PeoplePicker } from '../../kit/index-a'
+import { PeoplePicker } from '../../kit/index-a'
 import { currencyName } from '../../lib/currencies'
 import { haptic } from '../../lib/haptics'
 import { currencySymbol } from '../../lib/money'
@@ -335,14 +335,10 @@ export function CreateGroupSheet({ open, onClose, onCreated, initialKind = 'trip
 
 /* ------------------------------------------------------------------ edit */
 
-export type EditGroupSection = 'details' | 'members'
-
 export interface EditGroupSheetProps {
   group: Group
   open: boolean
   onClose: () => void
-  /** `details`: name, icon, kind and currency · `members`: who's in. */
-  section: EditGroupSection
 }
 
 function draftOf(group: Group): Draft {
@@ -358,18 +354,17 @@ function draftOf(group: Group): Draft {
 }
 
 /**
- * Changes a group: its details (name, icon, kind, currency) or its members. People with money
- * still to settle stay in until they're square — the sheet says who, rather than failing.
+ * Changes a group's details: name, icon, kind and currency. Who's in it has its own sheets
+ * (`GroupMembersSheet` shows the members; `AddPeopleSheet` brings someone in).
  */
-export function EditGroupSheet({ group, open, onClose, section }: EditGroupSheetProps) {
+export function EditGroupSheet({ group, open, onClose }: EditGroupSheetProps) {
   const toast = useToast()
-  const friendsById = useFriendsById()
   const [draft, setDraft] = useState<Draft>(() => draftOf(group))
-  const [session, setSession] = useState({ open, section })
+  const [wasOpen, setWasOpen] = useState(open)
   // "Spending in" shows for trips and when set; any other group has it under "More".
   const [more, setMore] = useState(false)
-  if (open !== session.open || (open && section !== session.section)) {
-    setSession({ open, section })
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (open) {
       setDraft(draftOf(group))
       setMore(false)
@@ -382,33 +377,20 @@ export function EditGroupSheet({ group, open, onClose, section }: EditGroupSheet
   )
   const travel = useTravelPicker(draft, (code) => patch({ travelCurrency: code }))
   const spendingShown = TRIP_ENABLED && (draft.kind === 'trip' || travelOf(draft) !== null || more)
-  const details = section === 'details'
-  const ready = !details || draft.name.trim() !== ''
+  const ready = draft.name.trim() !== ''
 
   const save = (): void => {
     if (!ready) return
     try {
-      if (details) {
-        updateGroup(group.id, {
-          name: draft.name,
-          emoji: draft.emoji,
-          kind: draft.kind,
-          currency: draft.currency,
-          ...(TRIP_ENABLED ? { travelCurrency: travelOf(draft) } : {}),
-        })
-        haptic('success')
-        toast(t('groups.edit.saved.toast'), { tone: 'success' })
-      } else {
-        const saved = updateGroup(group.id, { memberIds: [ME_ID, ...draft.memberIds] })
-        const kept = saved.memberIds.filter((id) => id !== ME_ID && !draft.memberIds.includes(id))
-        haptic('success')
-        if (kept.length > 0) {
-          const names = describePeople(kept.map((id) => friendLabel(id, friendsById[id] ?? null)))
-          toast(t('groups.edit.members.kept.toast', { names, count: kept.length }), { tone: 'info' })
-        } else {
-          toast(t('groups.edit.members.saved.toast'), { tone: 'success' })
-        }
-      }
+      updateGroup(group.id, {
+        name: draft.name,
+        emoji: draft.emoji,
+        kind: draft.kind,
+        currency: draft.currency,
+        ...(TRIP_ENABLED ? { travelCurrency: travelOf(draft) } : {}),
+      })
+      haptic('success')
+      toast(t('groups.edit.saved.toast'), { tone: 'success' })
       onClose()
     } catch {
       haptic('error')
@@ -423,10 +405,8 @@ export function EditGroupSheet({ group, open, onClose, section }: EditGroupSheet
       <BottomSheet
         open={open}
         onClose={onClose}
-        size={details ? 'auto' : 'tall'}
         eyebrow={group.name}
-        title={details ? t('groups.edit.title') : t('groups.edit.members.title')}
-        description={details ? undefined : t('groups.edit.members.description')}
+        title={t('groups.edit.title')}
         footer={
           <Button block disabled={!ready} onClick={save}>
             {t('common.action.save')}
@@ -440,25 +420,15 @@ export function EditGroupSheet({ group, open, onClose, section }: EditGroupSheet
             save()
           }}
         >
-          {details ? (
-            <>
-              <NameAndEmoji draft={draft} onChange={patch} onSubmit={save} autoFocus={false} />
-              <KindChips draft={draft} onChange={patch} />
-              <CurrencyRow
-                currency={draft.currency}
-                onPick={currency.openPicker}
-                note={currencyChanged ? t('groups.edit.currency.note') : undefined}
-              />
-              {spendingShown && <SpendingRow draft={draft} onPick={travel.openPicker} />}
-              {TRIP_ENABLED && !spendingShown && (
-                <button type="button" className={styles.more} aria-expanded={false} aria-label={t('trip.group.moreLabel')} onClick={() => setMore(true)}>
-                  {t('trip.group.more')}
-                  <ChevronDown aria-hidden="true" strokeWidth={2.5} />
-                </button>
-              )}
-            </>
-          ) : (
-            <Members draft={draft} onChange={patch} />
+          <NameAndEmoji draft={draft} onChange={patch} onSubmit={save} autoFocus={false} />
+          <KindChips draft={draft} onChange={patch} />
+          <CurrencyRow currency={draft.currency} onPick={currency.openPicker} note={currencyChanged ? t('groups.edit.currency.note') : undefined} />
+          {spendingShown && <SpendingRow draft={draft} onPick={travel.openPicker} />}
+          {TRIP_ENABLED && !spendingShown && (
+            <button type="button" className={styles.more} aria-expanded={false} aria-label={t('trip.group.moreLabel')} onClick={() => setMore(true)}>
+              {t('trip.group.more')}
+              <ChevronDown aria-hidden="true" strokeWidth={2.5} />
+            </button>
           )}
         </form>
       </BottomSheet>

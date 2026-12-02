@@ -283,7 +283,8 @@ export function createApp(config: ServerConfig, options: AppOptions = {}): Hono 
   /* ---------------------------------------------------------------- POST /api/transcribe */
 
   // Speaking is free and unlimited for people; this cap only stops a script from draining the key.
-  const voiceLimiter = createRateLimiter({ max: 40, windowMs: 600_000 }, now)
+  // (One split is a few recordings: the words so far are written down at each pause.)
+  const voiceLimiter = createRateLimiter({ max: 120, windowMs: 600_000 }, now)
 
   app.post(
     '/api/transcribe',

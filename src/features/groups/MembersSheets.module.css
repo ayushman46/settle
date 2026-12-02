@@ -1,0 +1,66 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-bottom: var(--s-2);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: calc(var(--tap) + var(--s-3));
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.blank {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+.owed,
+.owes,
+.square,
+.locked {
+  color: var(--ink-2);
+  font: var(--text-caption);
+}
+
+.owed {
+  color: var(--positive);
+}
+
+.owes {
+  color: var(--warning-ink);
+}
+
+.locked {
+  flex: none;
+  max-width: 9ch;
+  text-align: end;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}

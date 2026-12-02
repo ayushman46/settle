@@ -23,7 +23,6 @@ export const voice = {
   'voice.banner.body': 'ಮೊತ್ತ ಮತ್ತು ಯಾರಿದ್ದಾರೆ ಎಂದು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಉಳಿಸಿ.',
 
   'voice.lang.title': 'ಇದರಲ್ಲಿ ಮಾತನಾಡಿ',
-  'voice.lang.note': 'ನಿಮ್ಮ ಬ್ರೌಸರ್ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪಠ್ಯವಾಗಿ ಬದಲಿಸುತ್ತದೆ — ಇದಕ್ಕಾಗಿ Chrome, Google ನ ಭಾಷಣ ಸೇವೆಯನ್ನು ಬಳಸುತ್ತದೆ. Settle ಎಂದಿಗೂ ಆಡಿಯೊ ದಾಖಲಿಸುವುದಿಲ್ಲ ಅಥವಾ ಉಳಿಸುವುದಿಲ್ಲ.',
   'voice.lang.en.english': 'ಇಂಗ್ಲಿಷ್ (ಭಾರತ)',
   'voice.lang.hi.english': 'ಹಿಂದಿ · ಹಿಂಗ್ಲಿಷ್‌ಗೂ',
   'voice.lang.bn.english': 'ಬೆಂಗಾಲಿ',

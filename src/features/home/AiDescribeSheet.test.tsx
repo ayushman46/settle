@@ -445,7 +445,7 @@ describe('AiDescribeSheet — speak to split', SLOW, () => {
     ['not-allowed', 'Mic blocked', "Allow the microphone for Settle in your browser's site settings — or just type it."],
     ['no-speech', "Didn't catch that", 'Tap the mic and try again — speak after the beep.'],
     ['audio-capture', 'No microphone found', 'Plug one in, or type it instead.'],
-    ['network', 'Voice needs the internet', 'Your browser turns speech into text online. Type it instead while offline.'],
+    ['network', 'Voice needs the internet', 'What you say is turned into text online. Type it instead while offline.'],
     ['language-not-supported', "Hindi isn't available in this browser", 'Try English or हिन्दी, or type it.'],
     ['bad-grammar', "Voice didn't work this time", 'Try again, or type it.'],
   ])('a "%s" error says "%s", then it’s back to typing', async (error, title, body) => {
@@ -479,7 +479,7 @@ describe('AiDescribeSheet — speak to split', SLOW, () => {
     const group = within(picker).getByRole('radiogroup', { name: 'Speak in' })
     expect(within(group).getAllByRole('radio')).toHaveLength(8)
     expect(within(group).getByRole('radio', { name: 'हिन्दी Hindi · also for Hinglish' })).toBeChecked()
-    expect(within(picker).getByText(/Settle never records or keeps audio\./)).toBeInTheDocument()
+    expect(within(picker).getByText(/recorded only to be written down.*isn't kept\./)).toBeInTheDocument()
     expect(within(group).getByText('தமிழ்')).toHaveAttribute('lang', 'ta-IN')
 
     await opened.user.click(within(group).getByRole('radio', { name: 'தமிழ் Tamil' }))

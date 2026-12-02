@@ -354,6 +354,46 @@ describe('PeoplePicker', () => {
     expect(picked()).toEqual([neha?.id])
   })
 
+  it('a closed list offers only those people: nobody else is listed, and no name can be added', async () => {
+    const user = userEvent.setup()
+    const [riya, sam] = seed(['Riya', 'Sam', 'Neha'])
+    const members = [ME_ID, riya?.id ?? '', sam?.id ?? '']
+    render(<Harness initial={[ME_ID]} groupMemberIds={members} onlyIds={members} />)
+    const list = screen.getByRole('region', { name: 'Everyone in this group' })
+    expect(within(list).getAllByRole('checkbox').map((r) => r.textContent)).toEqual([expect.stringContaining('You'), expect.stringContaining('Riya'), expect.stringContaining('Sam')])
+    expect(screen.queryByRole('checkbox', { name: /Neha/ })).not.toBeInTheDocument()
+    expect(search()).toHaveAttribute('placeholder', 'Search this group')
+
+    // A friend who isn't in the group can't be found, and a new name can't be added.
+    await user.type(search(), 'Neha')
+    expect(screen.queryByRole('checkbox', { name: /Neha/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Add “/ })).not.toBeInTheDocument()
+    expect(screen.getByText('No one called “Neha” in this group. Add them to the group first.')).toBeInTheDocument()
+    await user.keyboard('{Enter}')
+    expect(picked()).toEqual([ME_ID])
+    expect(friendsStore.get().filter((f) => f.name === 'Neha')).toHaveLength(1)
+  })
+
+  it('a closed list still shows someone already picked from outside it, so they can be taken out', async () => {
+    const user = userEvent.setup()
+    const [riya, neha] = seed(['Riya', 'Neha'])
+    render(<Harness initial={[ME_ID, neha?.id ?? '']} onlyIds={[ME_ID, riya?.id ?? '']} />)
+    const outsider = screen.getByRole('checkbox', { name: /Neha/ })
+    expect(outsider).toHaveTextContent('Not in this group')
+    await user.click(outsider)
+    expect(picked()).toEqual([ME_ID])
+    expect(screen.queryByRole('checkbox', { name: /Neha/ })).not.toBeInTheDocument()
+  })
+
+  it('leaves out the people it is told to (the ones already in the group, when adding to it)', async () => {
+    const user = userEvent.setup()
+    const [riya, , neha] = seed(['Riya', 'Sam', 'Neha'])
+    render(<Harness includeMe={false} excludeIds={[ME_ID, riya?.id ?? '']} />)
+    expect(within(allList()).getAllByRole('checkbox').map((r) => r.textContent)).toEqual([expect.stringContaining('Neha'), expect.stringContaining('Sam')])
+    await user.click(row('Neha'))
+    expect(picked()).toEqual([neha?.id])
+  })
+
   it('fills only the room left when selecting a whole group', async () => {
     const user = userEvent.setup()
     const [riya, sam] = seed(['Riya', 'Sam'])

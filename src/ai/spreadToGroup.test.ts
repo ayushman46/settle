@@ -22,6 +22,13 @@ describe('spreadToGroup', () => {
     expect(names(spreadToGroup(draft({ people: [{ name: 'Me', value: null }, { name: 'Kabir', value: null }], headcount: 4 }), 'Hotel 12000 Kabir paid all four of us', GROUP))).toHaveLength(4)
   })
 
+  it('a count smaller than the group is not the whole group: it is left for the user to say who', () => {
+    const d = draft({ title: 'Netflix', amount: 649, headcount: 3 })
+    expect(spreadToGroup(d, 'Netflix 649 for 3', GROUP)).toBe(d)
+    // …unless the words say everyone.
+    expect(names(spreadToGroup(draft({ headcount: 3 }), 'Netflix 649 for everyone, 3 of us', GROUP))).toHaveLength(4)
+  })
+
   it('leaves a sentence that names its people alone', () => {
     const d = draft({ people: [{ name: 'Me', value: null }, { name: 'Riya', value: null }] })
     expect(spreadToGroup(d, 'Dinner 1500 me and Riya', GROUP)).toBe(d)
