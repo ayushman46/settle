@@ -30,6 +30,7 @@ import { acrossGroups, groupStanding, kindMeta, membersLabel, standingLabel, typ
 import { FRIENDS_PATH, groupPath, GROUPS_PATH } from './paths'
 import styles from './GroupsScreen.module.css'
 import { AccountGroupsCard } from '../account/AccountGroupsCard'
+import { ACCOUNTS_ENABLED } from '../account/enabled'
 
 const QUICK_KINDS: readonly GroupKind[] = ['trip', 'home', 'couple', 'event']
 
@@ -81,7 +82,7 @@ export function GroupsScreen() {
     >
       <PageTitle title={t('groups.list.title')} subtitle={t('groups.list.subtitle', { brand: BRAND.name })} />
 
-      <AccountGroupsCard />
+      {ACCOUNTS_ENABLED && <AccountGroupsCard />}
 
       {groups.length === 0 ? (
         <EmptyGroups onCreate={startCreate} />

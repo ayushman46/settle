@@ -44,8 +44,8 @@ describe('PrivacyPage', () => {
     expect(document.title).toBe(`Privacy policy · ${BRAND.name}`)
     const summary = screen.getByRole('region', { name: 'The short version' })
     expect(within(summary).getAllByRole('listitem')).toHaveLength(6)
-    expect(summary).toHaveTextContent('is saved to your Settle account, in a database in Mumbai, India')
-    expect(summary).toHaveTextContent('Stuck money keeps your references, complaint numbers and account’s last digits in your account')
+    expect(summary).toHaveTextContent('is kept on your phone')
+    expect(summary).toHaveTextContent('Stuck money keeps your references, complaint numbers and account’s last digits on your phone')
     for (const title of [
       'Where your data is kept',
       'What leaves your device, and why',
@@ -65,7 +65,7 @@ describe('PrivacyPage', () => {
     expect(leaves).toHaveTextContent('names in your people list')
     expect(leaves).toHaveTextContent('Razorpay')
     expect(leaves).toHaveTextContent('after the “#”')
-    expect(screen.getByRole('region', { name: 'Cookies and tracking' })).toHaveTextContent('only to keep you signed in')
+    expect(screen.getByRole('region', { name: 'Cookies and tracking' })).toHaveTextContent('sets no cookies of its own')
     expect(screen.getByRole('region', { name: 'Cookies and tracking' })).toHaveTextContent('no advertising trackers')
   })
 

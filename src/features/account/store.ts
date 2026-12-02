@@ -3,6 +3,7 @@
  * once per visit (the session is an HttpOnly cookie, so only the server knows); screens update it
  * from what their own calls return.
  */
+import { ACCOUNTS_ENABLED } from './enabled'
 import { useEffect, useSyncExternalStore } from 'react'
 import { profileStore } from '../../data'
 import { cloud, type Me } from './api'
@@ -16,7 +17,8 @@ export interface AccountState {
   message: string | null
 }
 
-let state: AccountState = { status: 'unknown', me: null, message: null }
+// Accounts paused: nobody is signed in, and nothing asks the server.
+let state: AccountState = ACCOUNTS_ENABLED ? { status: 'unknown', me: null, message: null } : { status: 'signedOut', me: null, message: null }
 const listeners = new Set<() => void>()
 
 function set(next: AccountState): void {
@@ -34,6 +36,10 @@ export function accountState(): AccountState {
 }
 
 export async function refreshAccount(): Promise<void> {
+  if (!ACCOUNTS_ENABLED) {
+    if (state.status !== 'signedOut') set({ status: 'signedOut', me: null, message: null })
+    return
+  }
   if (state.status === 'unknown') set({ ...state, status: 'loading' })
   const res = await cloud<{ me: Me }>('GET', '/me')
   if (res.ok) setMe(res.data.me)
@@ -67,7 +73,7 @@ export function useAccount(): AccountState {
 
 /** For tests. */
 export function resetAccountForTests(): void {
-  state = { status: 'unknown', me: null, message: null }
+  state = ACCOUNTS_ENABLED ? { status: 'unknown', me: null, message: null } : { status: 'signedOut', me: null, message: null }
   listeners.clear()
 }
 

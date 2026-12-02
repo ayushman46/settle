@@ -57,7 +57,7 @@ Most split apps stop at *who owes whom* and leave the paying — and the chasing
 - **Rent, split right — with HRA receipts.** *New.* Each flatmate pays the landlord their own share directly from one rent link, so nobody fronts the whole rent and chases the others, and everyone has their own payment trail. Then Settle makes **HRA rent receipts for each flatmate's share** — monthly or quarterly, amount in words, the landlord's PAN when a share is over ₹1,00,000 a year, a revenue stamp for cash over ₹5,000 — ready for the landlord to sign and HR to file. We couldn't find another split app that does this.
 - **Built for India.** Eight languages, voice that understands "dhai hazaar ka dinner", ₹ with lakh grouping, rupees by default, UPI everywhere, and fast on budget phones and slow networks.
 - **AI that does the tedious part.** Snap a restaurant bill and every item, tax and discount is filled in; snap a Swiggy order and the delivery and platform fees are split fairly; drop a friend's payment screenshot and they're marked paid.
-- **Private by design.** No ads, no passwords, no OTP: everything is saved to your own account, which only you can open with a passkey.
+- **Private by design.** No ads, no passwords, no OTP: everything you add stays on your phone, with a backup file any time.
 - **Fair pricing.** Free for everyday splitting. Pro is a one-time pass — no auto-renewing subscription.
 
 ## Features
@@ -183,7 +183,7 @@ src/
               bijli, whospaid, collect, stuck…
   kit/        feature components (people picker, split editor, share & UPI sheets…)
   components/ design system (buttons, sheets, charts, tab bar…)
-  data/       on-device stores (the working copy, synced to the account), actions and hooks
+  data/       on-device stores (everything is kept on the phone), actions and hooks
   engine/     pure maths: split modes, balances, fewest payments, insights, recurring
   share/      pay links, share-card images, nudges
   pro/ ai/    Pro licenses, checkout, AI quota, "Just say it" client
@@ -215,7 +215,7 @@ Serve it over **HTTPS**: browsers only enable offline mode, the native share she
 
 ## Privacy
 
-- **Everything is saved to your own account** (Supabase, Mumbai), opened only with your passkey. The phone keeps a working copy so the app works offline; signing out removes it.
+- **Everything stays on your phone.** There is no sign-in for now; accounts made earlier are kept in Supabase (Mumbai), locked and unused by the app. Back up to a file from You → Backup.
 - **Photos and "Just say it" text go to NVIDIA only to be read**, and the server keeps nothing.
 - **Pay links carry the split in the link itself** (after the `#`), which browsers never send to the server.
 - **Everything else stays in your browser** — people, expenses, groups, stuck payments and settings — with a backup file you can export and restore.

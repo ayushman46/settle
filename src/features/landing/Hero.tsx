@@ -16,7 +16,7 @@ function taglineParts(tagline: string): [string, string] {
 const TRUST = [
   { icon: UserRoundCheck, text: 'No password, no OTP' },
   { icon: Ban, text: 'No ads' },
-  { icon: Smartphone, text: 'Stored in India, locked by your passkey' },
+  { icon: Smartphone, text: 'Kept on your phone, never sold' },
   { icon: BadgeCheck, text: 'Works with any UPI app' },
 ] as const
 

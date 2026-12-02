@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../account/enabled'
 import { useMemo, useState } from 'react'
 import { BadgeIndianRupee, BanknoteArrowDown, Building2, Landmark, ChartPie, CircleCheck, ClipboardPaste, Coins, FileText, HandCoins, KeyRound, Languages, LayoutGrid, Repeat, ShieldCheck, Users, ReceiptText, Fingerprint } from 'lucide-react'
 import { navigate } from '../../app/router'
@@ -129,17 +130,19 @@ function Shortcuts() {
               onClick={() => navigate('/app/friends')}
               chevron
             />
-            <ListRow
-              leading={
-                <SettingIcon>
-                  <Fingerprint />
-                </SettingIcon>
-              }
-              title={t('account.you.row.title')}
-              subtitle={account.status === 'signedIn' && account.me ? t('account.you.row.signedIn', { name: account.me.displayName }) : t('account.you.row.signedOut')}
-              onClick={() => navigate(ACCOUNT_PATH)}
-              chevron
-            />
+            {ACCOUNTS_ENABLED && (
+              <ListRow
+                leading={
+                  <SettingIcon>
+                    <Fingerprint />
+                  </SettingIcon>
+                }
+                title={t('account.you.row.title')}
+                subtitle={account.status === 'signedIn' && account.me ? t('account.you.row.signedIn', { name: account.me.displayName }) : t('account.you.row.signedOut')}
+                onClick={() => navigate(ACCOUNT_PATH)}
+                chevron
+              />
+            )}
             {POOLS_ENABLED && <CollectionsRow />}
             <ListRow
               leading={

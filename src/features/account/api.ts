@@ -3,6 +3,7 @@
  * Edge Function). The session lives in an HttpOnly cookie this code never sees. Every call
  * resolves to a value — `{ ok: true, data }` or `{ ok: false, code, message }` — never throws.
  */
+import { ACCOUNTS_ENABLED } from './enabled'
 import type { SettlementStatus, SplitMethod } from '../../../shared/cloud'
 import { isOffline, isRecord } from '../../api/http'
 import { t } from '../../i18n'
@@ -141,6 +142,8 @@ export type CloudResult<T> = { ok: true; data: T } | { ok: false; status: number
 const TIMEOUT_MS = 25_000
 
 export async function cloud<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<CloudResult<T>> {
+  // Accounts paused: nothing is sent — no session is renewed, nothing is read, written or deleted.
+  if (!ACCOUNTS_ENABLED) return { ok: false, status: 0, code: 'accounts_paused', message: t('account.paused.title') }
   if (isOffline()) return { ok: false, status: 0, code: 'offline', message: t('account.error.offline') }
   let res: Response
   try {

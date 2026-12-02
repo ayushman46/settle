@@ -10,6 +10,7 @@ import { inAndroidApp } from '../lib/nativeApp'
 import { prefetchHealth } from '../state/health'
 import { startGroupSync } from '../features/groupsync/sync'
 import { useAccountGate } from '../features/account/gate'
+import { ACCOUNTS_ENABLED } from '../features/account/enabled'
 import { useAccountPeek } from '../features/account/store'
 import { isChunkLoadError, retryFailedScreens } from './lazyScreen'
 import { HOME_PATH, matchAppRoute, PaywallHost, preloadCoreScreens, WELCOME_PATTERN, type TabKey } from './routes'
@@ -159,7 +160,8 @@ export function AppShell({ preloadScreens = import.meta.env.PROD }: AppShellProp
     if (title !== null) document.title = t('app.title.format', { page: pageTitle(title), brand: BRAND.name })
   }, [title, location.path, lang])
 
-  // Everything is saved to the person's account: past onboarding, they sign in before anything else.
+  // With accounts on, everything is saved to the person's account: past onboarding, they sign in
+  // before anything else. While accounts are paused (ACCOUNTS_ENABLED) the gate always lets them in.
   const gate = useAccountGate(!onboarded || route === null || route.pattern === WELCOME_PATTERN || route.pattern === ACCOUNT_PATTERN)
 
   let content: ReactNode
@@ -249,10 +251,10 @@ function GetAppBanner() {
 
 const ACCOUNT_PATTERN = '/app/account'
 
-/** While someone is signed in, this phone and their account stay in step (loaded only then). */
+/** While someone is signed in, this phone and their account stay in step (loaded only then). Never while accounts are paused. */
 function CloudSyncMount() {
   const account = useAccountPeek()
-  const userId = account.status === 'signedIn' ? (account.me?.id ?? null) : null
+  const userId = ACCOUNTS_ENABLED && account.status === 'signedIn' ? (account.me?.id ?? null) : null
   useEffect(() => {
     if (userId === null) return
     let live = true

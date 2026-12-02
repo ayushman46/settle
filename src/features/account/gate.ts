@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { inAndroidApp } from '../../lib/nativeApp'
+import { ACCOUNTS_ENABLED } from './enabled'
 import { refreshAccount, useAccountPeek } from './store'
 import { linkedOwner } from './sync/status'
 
@@ -21,9 +22,9 @@ function passkeyApi(): PasskeyApi | null {
   return typeof api === 'function' ? (api as PasskeyApi) : null
 }
 
-/** True where the browser has passkeys at all (the Android app also asks the phone itself). */
+/** True where the browser has passkeys at all (the Android app also asks the phone itself) — and only while accounts are on. */
 export function accountRequired(): boolean {
-  return passkeyApi() !== null
+  return ACCOUNTS_ENABLED && passkeyApi() !== null
 }
 
 /** pass: show the page. wait: still finding out. signin: send them to sign in first. */

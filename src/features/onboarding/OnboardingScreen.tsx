@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from '../account/enabled'
 import { useState } from 'react'
 import { navigate, useBackClose, useSearchParams } from '../../app/router'
 import { ACCOUNT_PATH } from '../account/paths'
@@ -58,7 +59,7 @@ export function OnboardingScreen() {
   return (
     <ScreenTransition direction={direction}>
       {step === 'language' ? (
-        <LanguageStep key="language" onDone={() => go('intro')} onSkip={() => go('you')} onSignIn={signIn} />
+        <LanguageStep key="language" onDone={() => go('intro')} onSkip={() => go('you')} onSignIn={ACCOUNTS_ENABLED ? signIn : undefined} />
       ) : step === 'intro' ? (
         <IntroSlides key="intro" slides={stuck ? [STUCK_SLIDE] : undefined} onDone={() => go('you')} />
       ) : (

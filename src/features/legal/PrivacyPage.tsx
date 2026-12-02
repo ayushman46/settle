@@ -21,26 +21,23 @@ export function PrivacyPage() {
       <LegalSection title={t('legal.privacy.section.device')}>
         <p>
           Everything you put into {NAME} — your name and UPI ID, the people you split with (their names, UPI IDs and
-          phone numbers), expenses, groups, recurring splits, stuck payments, bank charges, settings and your Pro pass — is saved
-          to your {NAME} account: a database run for us by Supabase in Mumbai, India. A copy stays on your phone so the
-          app works offline, and the two stay in step whenever you’re online. Only you can open your account, with your
-          passkey (your fingerprint, face or phone PIN); the passkey itself never leaves your phone. We don’t sell your
-          data, share it, or use it for ads.
+          phone numbers), expenses, groups, recurring splits, stuck payments, bank charges, settings and your Pro pass — is kept
+          on your phone. There is no account or sign-in for now. We don’t sell your data, share it, or use it for ads.
         </p>
         <p>
-          Signing out removes the copy from your phone; your account keeps everything. You → Clear all data deletes it
-          from your account too. You can also keep a backup file (under You → Backup). A backup is a plain file: anyone who opens
-          it can read what’s inside, including the account digits and complaint numbers of your stuck payments, so
-          keep it somewhere private.
+          Accounts made earlier are still held by Supabase in Mumbai, India, locked so only our own server can read them,
+          and the app does not use them. You → Clear all data deletes everything from this phone. You can also keep a
+          backup file (under You → Backup). A backup is a plain file: anyone who opens it can read what’s inside,
+          including the account digits and complaint numbers of your stuck payments, so keep it somewhere private.
         </p>
         <p>
           <strong>Stuck money.</strong> For each failed payment or refund you track, {NAME} keeps the amount, the
           dates, who it was paid to or who owes the refund, the reference or order number, your bank or UPI app and
           the account’s last digits as the message printed them, the complaints you’ve raised (the date and any
-          complaint number), the day your bank replied, and any note you add. It’s saved to your account and goes into
+          complaint number), the day your bank replied, and any note you add. It stays on your phone and goes into
           your backup file with everything else. A bank SMS you paste or share is read on your phone; only what it
           says about the payment is kept. The details you add for letters — your mobile number, city and address,
-          the email addresses you send complaints to, and whether you cancelled a mandate — are saved to your account
+          the email addresses you send complaints to, and whether you cancelled a mandate — are kept on your phone
           too, and aren’t put in backups.
         </p>
         <p>
@@ -150,10 +147,10 @@ export function PrivacyPage() {
 
       <LegalSection title={t('legal.privacy.section.server')}>
         <p>
-          Your account (above) is kept in our database at Supabase, in Mumbai. With it we keep your mobile number (not
-          verified: we never send an OTP), the public half of your passkeys, a record of sign-ins and account changes,
-          and, for account groups you join, what you add there, which the other members see. The database is locked so
-          only our own server can read it. Shared live groups are also kept as encrypted copies that our server can’t
+          Accounts created earlier (your mobile number, which was never verified, the public half of passkeys, a record
+          of sign-ins, and the data synced to them) remain in our database at Supabase, in Mumbai. The app does not use
+          them now, and the database is locked so only our own server can read it. You can ask us to delete an earlier
+          account by writing to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Shared live groups are also kept as encrypted copies that our server can’t
           read. To stop abuse, we count requests per IP address (and per Pro pass, for AI). Our server writes short
           technical logs — like “a bill was read in 7 seconds” — that never include what was on the bill or what you
           typed. Our hosting providers (Vercel and Supabase) may keep standard access logs.
@@ -162,8 +159,7 @@ export function PrivacyPage() {
 
       <LegalSection title={t('legal.privacy.section.cookies')}>
         <p>
-          {NAME} sets one cookie, only to keep you signed in; page scripts can’t read it and it’s never used for
-          tracking. On the website we count page views with Vercel Web Analytics: it uses no cookies, can’t tell who you
+          {NAME} sets no cookies of its own. On the website we count page views with Vercel Web Analytics: it uses no cookies, can’t tell who you
           are, and each address is stripped first (no links, IDs, UPI IDs or amounts), so all it sees is which page
           was opened. There are no advertising trackers. Fonts and icons are served from our own site.
         </p>
@@ -172,8 +168,8 @@ export function PrivacyPage() {
       <LegalSection title={t('legal.privacy.section.choices')}>
         <ul>
           <li>Export a backup of everything, any time, under You → Backup.</li>
-          <li>Delete everything with You → Clear all data: it’s removed from this phone and from your account.</li>
-          <li>Skip the AI features: then what you enter goes only to your account.</li>
+          <li>Delete everything with You → Clear all data: it’s removed from this phone.</li>
+          <li>Skip the AI features: then what you enter stays on your phone.</li>
         </ul>
       </LegalSection>
 

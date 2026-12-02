@@ -236,7 +236,7 @@ describe('LandingPage', () => {
     expect(within(strip).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'No password, no OTP',
       'No ads',
-      'Stored in India, locked by your passkey',
+      'Kept on your phone, never sold',
       'Works with any UPI app',
     ])
   })

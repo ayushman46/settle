@@ -4,6 +4,7 @@
  * place to pick one. Titles and one-line descriptions of the v10 tools come from each tool's own
  * copy (`<ns>.tool.title`, `<ns>.tool.body`); the older ones are in `src/i18n/en/tools.ts`.
  */
+import { ACCOUNTS_ENABLED } from '../account/enabled'
 import {
   BadgeIndianRupee,
   Banknote,
@@ -110,7 +111,8 @@ export const TOOLS: readonly ToolEntry[] = [
   { id: 'report', section: 'out', icon: ReceiptText, title: 'tools.item.report.title', body: 'tools.item.report.body', path: '/app/report' },
 
   // You.
-  { id: 'account', section: 'you', icon: Fingerprint, title: 'account.tool.title', body: 'account.tool.body', path: '/app/account' },
+  // Accounts paused (ACCOUNTS_ENABLED): no sign-in tool.
+  ...(ACCOUNTS_ENABLED ? [{ id: 'account', section: 'you', icon: Fingerprint, title: 'account.tool.title', body: 'account.tool.body', path: '/app/account' } as const] : []),
   { id: 'score', section: 'you', icon: Gauge, title: 'tools.item.score.title', body: 'tools.item.score.body', path: '/app/score' },
   { id: 'insights', section: 'you', icon: ChartPie, title: 'tools.item.insights.title', body: 'tools.item.insights.body', path: '/app/insights' },
   { id: 'proofpack', section: 'you', icon: ShieldCheck, title: 'proofpack.tool.title', body: 'proofpack.tool.body', path: '/app/proof-of-repayments' },

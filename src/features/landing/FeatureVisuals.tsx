@@ -346,8 +346,8 @@ function CardsVisual() {
 
 function PrivacyVisual() {
   const points = [
-    { icon: <Lock strokeWidth={2.25} />, text: 'Only you can open it' },
-    { icon: <Smartphone strokeWidth={2.25} />, text: 'On every phone you sign in on' },
+    { icon: <Lock strokeWidth={2.25} />, text: 'Stays on your phone' },
+    { icon: <Smartphone strokeWidth={2.25} />, text: 'Move it with a backup file' },
     { icon: <WifiOff strokeWidth={2.25} />, text: 'Works offline' },
   ]
   return (

@@ -87,7 +87,7 @@ export const FEATURES: readonly Feature[] = [
     id: 'privacy',
     eyebrow: 'Private by default',
     title: 'No ads. No tracking cookies. No passwords.',
-    text: 'Everything you add is saved to your own account, stored in India and opened with your passkey: no password, no OTP. We count page views without cookies, with amounts and IDs stripped from addresses. A copy stays on your phone, so everything but the AI works offline.',
+    text: 'Everything you add stays on your phone: no sign-up, no password, no OTP. We count page views without cookies, with amounts and IDs stripped from addresses. Everything but the AI works offline.',
     size: 'regular',
   },
   {

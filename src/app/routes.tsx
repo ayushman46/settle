@@ -4,6 +4,7 @@
  * screen is its own chunk, loaded on first visit — or earlier, while the person is idle on Home
  * (`preloadCoreScreens`), so moving around feels instant and works offline afterwards.
  */
+import { ACCOUNTS_ENABLED } from '../features/account/enabled'
 import { useEffect, type ComponentType } from 'react'
 import { HomeScreen } from '../features/home/HomeScreen'
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen'
@@ -413,6 +414,8 @@ const AccountScreen = lazyScreen('AccountScreen', () => import('../features/acco
 const CloudGroupsScreen = lazyScreen('CloudGroupsScreen', () => import('../features/account/CloudGroupsScreen'), (m) => m.CloudGroupsScreen)
 const CloudGroupScreen = lazyScreen('CloudGroupScreen', () => import('../features/account/CloudGroupScreen'), (m) => m.CloudGroupScreen)
 const CloudJoinScreen = lazyScreen('CloudJoinScreen', () => import('../features/account/CloudJoinScreen'), (m) => m.CloudJoinScreen)
+/** Accounts paused (ACCOUNTS_ENABLED): every account page says so, instead of asking to sign in. */
+const AccountsPausedScreen = lazyScreen('AccountsPausedScreen', () => import('../features/account/AccountsPausedScreen'), (m) => m.AccountsPausedScreen)
 
 /** The paywall sheet, loaded the first time any screen asks for it. */
 export const PaywallHost = lazyScreen(
@@ -513,10 +516,10 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { pattern: '/app/fair-rent', screen: FairRentScreen, title: 'Fair rent', tab: null },
   { pattern: '/app/help', screen: HelpScreen, title: 'House help', tab: null },
   { pattern: '/app/help/:id', screen: HelpPersonScreen, title: 'House help', tab: null },
-  { pattern: '/app/account', screen: AccountScreen, title: 'account.tool.title', tab: null },
-  { pattern: '/app/cloud', screen: CloudGroupsScreen, title: 'account.cloud.title', tab: null },
-  { pattern: '/app/cloud/join', screen: CloudJoinScreen, title: 'account.cloud.join.title', tab: null },
-  { pattern: '/app/cloud/:id', screen: CloudGroupScreen, title: 'account.cloud.title', tab: null },
+  { pattern: '/app/account', screen: ACCOUNTS_ENABLED ? AccountScreen : AccountsPausedScreen, title: 'account.tool.title', tab: null },
+  { pattern: '/app/cloud', screen: ACCOUNTS_ENABLED ? CloudGroupsScreen : AccountsPausedScreen, title: 'account.cloud.title', tab: null },
+  { pattern: '/app/cloud/join', screen: ACCOUNTS_ENABLED ? CloudJoinScreen : AccountsPausedScreen, title: 'account.cloud.join.title', tab: null },
+  { pattern: '/app/cloud/:id', screen: ACCOUNTS_ENABLED ? CloudGroupScreen : AccountsPausedScreen, title: 'account.cloud.title', tab: null },
 ]
 
 /** The app route for `path`, or null for an unknown `/app/*` path. */

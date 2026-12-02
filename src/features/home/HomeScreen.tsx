@@ -32,6 +32,7 @@ import { SpentCard } from '../spent/SpentCard'
 import { SwapCard } from '../swap/SwapCard'
 import { TodayList } from '../today/TodayList'
 import { AccountGroupsCard } from '../account/AccountGroupsCard'
+import { ACCOUNTS_ENABLED } from '../account/enabled'
 import { PayRequestsCard } from '../account/PayRequestsCard'
 import { TripOverHome } from '../wrapped/TripOver'
 import { HomeQuickActions } from './HomeQuickActions'
@@ -93,7 +94,7 @@ export function HomeScreen() {
 
       <BillDraftCard />
 
-      <PayRequestsCard />
+      {ACCOUNTS_ENABLED && <PayRequestsCard />}
 
       <HomeQuickActions stuckCard={stuck !== null} />
 
@@ -122,7 +123,7 @@ export function HomeScreen() {
 
       <TodayList />
 
-      <AccountGroupsCard />
+      {ACCOUNTS_ENABLED && <AccountGroupsCard />}
 
       <AskBox />
 

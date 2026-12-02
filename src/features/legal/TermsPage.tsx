@@ -52,8 +52,8 @@ export function TermsPage() {
             never renews by itself, so there’s nothing to cancel.
           </li>
           <li>
-            A “lifetime” pass lasts for as long as {NAME} is offered. A pass is a signed code saved to your account, so
-            it works on every phone you sign in on; you can also redeem the same code on a new phone.
+            A “lifetime” pass lasts for as long as {NAME} is offered. A pass is a signed code saved on your phone;
+            on a new phone, redeem the same code.
           </li>
           <li>
             If you were charged twice, or paid and Pro didn’t unlock, write to us with your payment ID and we’ll fix it
@@ -66,8 +66,8 @@ export function TermsPage() {
 
       <LegalSection title={t('legal.terms.section.data')}>
         <p>
-          Your splits are saved to your {NAME} account. Keep your passkey safe: we never send OTPs and can’t reset
-          one, so if every passkey on an account is lost, the account can’t be opened. You can also keep a backup file.
+          Your splits are kept on your phone, so keep a backup file: if you clear it or lose the phone, we can’t bring
+          it back.
           See the privacy policy for what is sent where.
         </p>
       </LegalSection>

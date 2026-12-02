@@ -2,6 +2,11 @@
 import type { Messages } from '../types'
 
 export const account = {
+  // Accounts paused (src/features/account/enabled.ts): the line on every account page.
+  'account.paused.title': 'No sign-in needed',
+  'account.paused.text': 'Settle works without an account for now: everything you add is kept on this phone. Accounts made earlier are kept safe and untouched. Back up your data any time from the You tab.',
+  'account.paused.home': 'Go to Settle',
+  'account.paused.backup': 'Back up my data',
   'account.tool.title': 'Settle account',
   'account.tool.body': 'Sign in with a passkey, save your UPI ID once, settle groups across phones.',
   'account.you.row.title': 'Settle account',

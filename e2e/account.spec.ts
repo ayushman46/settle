@@ -5,7 +5,11 @@
 import { onboard, OWNER, splitEqually } from './support/app'
 import { expect, test } from './support/fixtures'
 
+// Accounts are paused on the client (src/features/account/enabled.ts): kept as the suite to run when they come back.
+const ACCOUNTS_ENABLED = false
+
 test.describe('the Settle account', () => {
+  test.skip(!ACCOUNTS_ENABLED, 'Accounts are paused on the client (src/features/account/enabled.ts)')
   test('signed out, every page waits for the account first, with no way around it', async ({ page, api }) => {
     api.cloud = 'signedOut'
     await page.goto('/app')
